@@ -22,7 +22,7 @@ The [live app](https://twiggy-genie-beta.vercel.app) uses Vercel Hobby and Neon 
 - [x] **M4 · Genie (20 points).** Stream chat replies, show tool calls and keep the live cart in sync. Use the same MCP tools as external clients. Handle follow-up edits, ask one focused question when intent is unclear and wait for explicit approval of the latest preview.
 - [x] **M5 · Guardrails (15 points).** Enforce diet, allergens, budget and confirmation rules on the server. Treat restaurant and dish text as untrusted data. Reject closed restaurants. Ask again above ₹2,000.
 - [x] **M6 · Evaluations (10 points).** Run at least 25 of 40 supplied cases end to end with a reproducible script. Report task success, constraint violations, average tool calls, latency and cost in the README.
-- [ ] **Engineering (10 points).** Deploy the app and MCP endpoint. Include tests, setup instructions, test token instructions, evaluation results and an `ARCHITECTURE.md` explaining design decisions.
+- [x] **Engineering (10 points).** Deploy the app and MCP endpoint. Include tests, setup instructions, test token instructions, evaluation results and an `ARCHITECTURE.md` explaining design decisions.
 
 **Simulate restaurant availability.** Use `is_open` across search, cart and checkout. Always reject orders from restaurants marked closed. Listed hours are informational. Enforcing them as a second check would close every restaurant from 2 AM to 10 AM.
 
