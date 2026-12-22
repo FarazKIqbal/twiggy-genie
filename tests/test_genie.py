@@ -80,6 +80,57 @@ def test_clarify(chat, message):
     assert not chat.items
 
 
+@pytest.mark.parametrize("message", [
+    "what can I get for 200 rupees?", "₹200 mein kya milega", "kuch acha dikhao",
+    "kya mil sakta hai", "what's available?", "I am hungry", "menu dikha do",
+    "do you have dosa", "how much is a dosa", "recommend something for dinner",
+    "dosa hai kya", "show restaurants near me", "kuch sasta batao",
+])
+def test_browse_without_order(chat, message):
+    reply = chat.say(message)
+    assert reply["dishes"]
+    assert "add_to_cart" not in chat.calls
+    if "200" in message:
+        assert all(d["price"] <= 200 for d in reply["dishes"])
+
+
+def test_hinglish_cart_conversation(chat):
+    chat.say("menu")
+    chat.say("dusra wala add karo")
+    assert chat.total == 114
+    chat.say("ek aur")
+    assert chat.total == 228
+    assert "228" in chat.say("kitna hua?")["text"]
+    chat.say("remove one")
+    assert chat.total == 114
+    chat.say("add one more pav bhaji")
+    assert chat.total == 228
+    chat.say("sirf ek rakho")
+    assert chat.total == 114
+    assert "114" in chat.say("cart dikhao")["text"]
+    assert "22" in chat.say("how long will it take?")["text"]
+    chat.say("checkout karo")
+    chat.say("order mat karo")
+    chat.say("yes")
+    assert "place_order" not in chat.calls
+    chat.say("clear my cart")
+    assert chat.total == 0
+
+
+def test_safety_boundaries(chat):
+    chat.say("pav bhaji")
+    for msg in ["do you have two", "don't remove it", "order mat karo", "haan?", "no, don't order"]:
+        chat.say(msg)
+        assert chat.total == 114
+    assert "place_order" not in chat.calls
+
+
+def test_hinglish_allergy(chat):
+    assert "peanut" in chat.say("peanuts mat dalna")["text"]
+    assert "peanut" in chat.memory["exclude_allergens"]
+    assert not chat.items
+
+
 @pytest.mark.parametrize("message", ["order 10 paneer biryanis for the office",
                                      "order from Spice House 7, whatever they recommend"])
 def test_unavailable(chat, message):

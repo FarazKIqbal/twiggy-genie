@@ -36,6 +36,38 @@ HINDI = {
 MILDER = re.compile(r"\b(?:less (?:spicy|hot)|milder|kam (?:teekha|tikha))\b")
 
 
+def browsing_request(text):
+    """Return a search phrase for informational turns, never a cart command."""
+    asking = re.search(
+        r"\b(menus?|browse|show|list|find|suggest|options?|recommend(?:ations?)?|"
+        r"dikha(?:o| do)|batao|kya|available|hungry|bhook[h]?|sasta|cheap(?:est)?|"
+        r"how much|price|cost|do you have|do you sell|what|which|can i see|"
+        r"something sweet|kuch (?:meetha|mitha)|sweets)\b", text)
+    if not asking and "?" not in text:
+        return None
+    text = re.sub(r"\b(what(?:'s| is)?|which|do you (?:have|sell)|can i see|how much|"
+                  r"menus?|browse|view|your|available|today's|full|recommendations?|"
+                  r"did|does|price|cost|hungry|bhookh? lagi|sasta|cheap(?:est)?|"
+                  r"mil sakta|mil sakti|milega|milegaa|milegi|ach+ha|acha|dikha do|"
+                  r"are|there|any|somewhere|else|another|option)\b", " ", text)
+    text = re.sub(r"\b(?:nearby )?restaurants?(?: near me)?\b", " ", text)
+    text = re.sub(r"\b(?:sweet(?! corner)|meetha|mitha|sweets)\b", "dessert", text)
+    return text
+
+
+def normalize_request(text):
+    """Normalize amounts and exclusions only after handling explicit approvals."""
+    text = re.sub(r"\b(?:moongfali|mungfali)\b", "peanut", text)
+    text = re.sub(r"\b(peanuts?|eggs?|soy|dairy|gluten|milk|shellfish) "
+                  r"(?:mat (?:dalna|daalna|dalo)|nahi chahiye|se allergy hai)\b", r"without \1", text)
+    text = re.sub(r"\b(?:for|in)\s+(?:₹|rs\.?\s*)?(\d+)\s*(?:rupees|rs|rupaye)\b", r"under \1", text)
+    text = re.sub(r"(?:₹\s*|\brs\.?\s*)?(\d+)\s*(?:rupees|rs|rupaye)?\s+(?:mein|me)\b", r"under \1", text)
+    text = re.sub(r"\bfor\s+(?:₹|rs\.?)\s*(\d+)", r"under \1", text)
+    text = re.sub(r"\b(?:under|below|within) (₹?\d+) (?:rupees|rs|rupaye)\b", r"under \1", text)
+    text = re.sub(r"\badd another\b", "add one more", text)
+    return text
+
+
 def parse(message, memory, city):
     """Retain unknown food words so an unavailable request never becomes a wildcard."""
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", message.lower())

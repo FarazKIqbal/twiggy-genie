@@ -1,7 +1,7 @@
 """Genie. Server-owned chat state is JSON persisted beside the user's cart."""
 import re
 
-from backend.genie_intent import MILDER, parse, suggest_query
+from backend.genie_intent import MILDER, browsing_request, normalize_request, parse, suggest_query
 
 
 def action(label, message=None):
@@ -67,7 +67,12 @@ class Turn:
         self.hinglish = bool(re.search(r"\b(ek|kar|hai|haan|nahi|kuch|chahiye|kya|mujhe|batao)\b", text))
         pending = self.memory.pop("pending", {})
         options = self.memory.pop("options", None)
-        if text in NO:
+        phrase = text.rstrip("?").strip()
+        if phrase in {"hello", "hey", "hi", "hey genie", "hi genie", "namaste", "help"}:
+            return self.reply("Hi! What would you like to eat? Try “show me dinner under ₹250” or “menu dikhao”.",
+                              actions=[action("Menu"), action("Show cart")])
+        if phrase in NO or re.search(r"\b(?:don't|do not|never) (?:order|place|add|remove|cancel|change)\b|"
+                                     r"\bmat (?:karo|karna|kar|hatao|order)\b", phrase) or phrase in {"nahi yaar", "nhi yaar"}:
             if self.hinglish:
                 return self.reply("Theek hai, cart wahi hai. Order place nahi hua.", actions=[REVIEW])
             return self.reply("Okay, I left your cart unchanged. No order placed.", actions=[REVIEW])
@@ -80,7 +85,11 @@ class Turn:
         if text in {"swap", "accept swap", "yes swap", "yes, swap it", "swap it", "yes swap it", "switch", "haan swap kar do",
                     "swap kar do", "haan, swap kar do"} and pending.get("swap"):
             return await self.approve(pending, pending["swap"].lower())
-        if text in {"track order", "track my order", "cancel my order", "cancel order", "where is my order?"}:
+        if phrase in {"track order", "track my order", "where is my order", "order status",
+                      "mera order kaha hai", "mera order kahan hai", "order track karo",
+                      "order kaha hai", "order kahan hai"}:
+            text = "track order"
+        if text in {"track order", "cancel my order", "cancel order"}:
             oid = self.memory.get("last_order")
             if not oid:
                 return self.reply("Open Orders to choose the order you mean.")
@@ -95,21 +104,41 @@ class Turn:
         if not result["ok"]:
             return self.reply(result["message"])
         self.cart = result["cart"]
-        if options and "menu" in options and text in {"more", "show more", "next", "aur dikhao"}:
+        if options and "menu" in options and phrase in {"more", "show more", "next", "aur dikhao", "aur options dikhao", "what else", "anything else"}:
             return await self.browse(**options["menu"])
-        if re.search(r"\bmenus?\b", text):
-            request = re.sub(r"\b(?:menus?|browse|see|view|your|available|what's|today's|full)\b", " ", text)
-            query, _, filters, restaurant = parse(request, self.memory, self.profile["city"])
-            self.limit = self.memory.get("limit")
-            return await self.browse(query, restaurant, filters)
-        if text in {"review", "review cart", "review my cart", "checkout", "check out", "preview order"}:
+        if phrase in {"review", "review cart", "review my cart", "checkout", "checkout karo",
+                      "check out", "preview order", "cart review karo"}:
             return await self.preview(self.cart)
-        if text in {"cart", "show cart", "view cart", "show my cart", "what's in my cart?"}:
+        if phrase in {"budget", "my budget", "how much can i spend", "mera budget kya hai", "budget kitna hai"}:
+            cap = self.cart["budget"]
+            if self.limit is not None:
+                cap = min(cap, self.limit)
+            return self.reply(f"Your limit is ₹{cap}. Your cart totals ₹{self.cart['total']}.")
+        if phrase in {"cart", "show cart", "view cart", "show my cart", "what's in my cart",
+                      "what is in my cart", "cart dikhao", "mera cart dikhao", "cart mein kya hai",
+                      "kitna hua", "total", "how much", "how much is it", "how long will it take",
+                      "kitna time lagega", "delivery time", "eta"}:
             if not self.cart["items"]:
                 return self.reply("Your cart is empty. What would you like?")
-            return self.reply(f"{summary(self.cart)} comes to ₹{self.cart['total']}.", actions=[REVIEW])
+            return self.reply(f"{summary(self.cart)} comes to ₹{self.cart['total']}. "
+                              f"Estimated delivery in {self.cart['eta']} minutes.", actions=[REVIEW])
+        if text in {"clear cart", "clear my cart", "empty cart", "empty my cart", "remove everything",
+                    "cart khali karo", "cart khaali karo", "cart clear karo"}:
+            for item in sorted(self.cart["items"], key=lambda d: d["price"] * d["quantity"], reverse=True):
+                result = await self.tool("add_to_cart", {"dish_id":item["id"], "quantity":0})
+                if not result["ok"]:
+                    return self.reply(result["message"])
+            return self.reply("Your cart is empty.", actions=[action("Menu")])
+
+        ordinal = re.fullmatch(r"(pehla|pahla|dusra|doosra|teesra|tisra|first|second|third) "
+                               r"(?:wala|waala)(?: (?:add )?(?:karo|kar do|lelo))?", text)
+        if ordinal:
+            text = {"pehla":"first", "pahla":"first", "dusra":"second", "doosra":"second",
+                    "teesra":"third", "tisra":"third"}.get(ordinal[1], ordinal[1])
 
         selection = re.fullmatch(r"(?:(?:add|choose|pick|i'll take) )?(?:the )?(first|second|third|last)(?: one)?(?: please)?", text)
+        if selection and not options:
+            return self.reply("Which dish do you mean?", actions=[action("Menu")])
         if selection and options:
             index = {"first": 0, "second": 1, "third": 2, "last": -1}[selection[1]]
             if index >= len(options["ids"]):
@@ -117,6 +146,15 @@ class Turn:
                 return self.reply("Which of the listed dishes would you like?")
             text = f"add {options['count']} {options['ids'][index].lower()}"
 
+        text = normalize_request(text)
+        request = browsing_request(text)
+        if request is not None:
+            query, count, filters, restaurant = parse(request, self.memory, self.profile["city"])
+            self.limit = self.memory.get("limit")
+            return await self.browse(query, restaurant, filters, count=count or 1,
+                                     cheap=bool(re.search(r"\b(sasta|cheap|cheapest)\b", text)))
+        text = re.sub(r"\b(?:cart se )?hata do\b", "remove", text)
+        text = re.sub(r"\brakho\b", "", text)
         milder = MILDER.search(text)
         if milder:
             text = re.sub(r"\b(?:swap|replace|switch|out)\b", "", MILDER.sub("", text))
@@ -127,19 +165,23 @@ class Turn:
         if milder:
             return await self.offer_milder(query, count, restaurant)
         removing = re.search(r"\b(remove|delete|hatao)\b", text)
-        if removing or not query and not restaurant and count is not None:
+        increment = re.search(r"\b(?:one more|ek aur|aur ek|\d+ more)\b", text)
+        if removing or increment or not query and not restaurant and count is not None:
             items = [d for d in self.cart["items"] if not query or query in d["name"].lower()]
             if len(items) != 1:
                 return self.reply("Which dish do you mean?")
             quantity = count or 1
             if removing:
-                quantity = 0
-            elif "more" in text:
+                quantity = max(0, items[0]["quantity"] - count) if count else 0
+            elif increment:
                 quantity += items[0]["quantity"]
             return await self.edit(items[0], quantity)
         if not query and not restaurant and not re.search(
                 r"\b(breakfast|lunch|dinner|snack|suggest|recommend|eat|light|nashta|khau|khaun|batao|"
                 r"food|meal|spicy|hot|teekha|tikha|veg|vegetarian|eggetarian|jain|nonveg)\b", text):
+            if re.search(r"\b(?:allergic|without|avoid|no)\b", text) and self.filters.get("exclude_allergens"):
+                return self.reply("I’ll exclude dishes listing " + ", ".join(self.filters["exclude_allergens"]) +
+                                  " for this order. What would you like?", actions=[action("Menu")])
             if self.limit is not None and "budget" in text:
                 return self.reply(f"I’ll keep this order within ₹{self.limit}. Your saved budget is unchanged.",
                                   actions=[REVIEW])
@@ -147,23 +189,27 @@ class Turn:
 
         return await self.find(text, query, count or 1, restaurant)
 
-    async def browse(self, query, restaurant, filters, offset=0):
+    async def browse(self, query, restaurant, filters, offset=0, count=1, cheap=False):
+        if not 1 <= count <= 99:
+            return self.reply("How many portions would you like? Choose 1 to 99.")
         cap = self.cart["budget"]
         if self.limit is not None:
             cap = min(cap, self.limit)
         result = await self.tool("search_restaurants", dict(
-            filters, query=restaurant or query, max_price=cap, time_aware=not query, limit=50))
+            filters, query=restaurant or query, max_price=cap//count, time_aware=not query, limit=50))
         if not result["ok"]:
             return self.reply(result["message"])
         dishes = matches(result, query, restaurant)
+        if cheap:
+            dishes.sort(key=lambda d: d["price"])
         page = dishes[offset:offset+3]
         city = self.profile["city"]
         if not page:
             return self.reply(f"No matching dishes in {city} within ₹{cap}. Try another cuisine or dish.")
-        reply = self.options(page, 1, f"Here are some options in {city} within ₹{cap}. Which would you like?")
+        reply = self.options(page, count, f"Here are some options in {city} within ₹{cap}. Which would you like?")
         if offset + 3 < len(dishes):
             self.memory["options"]["menu"] = dict(query=query, restaurant=restaurant,
-                                                   filters=filters, offset=offset+3)
+                                                   filters=filters, offset=offset+3, count=count, cheap=cheap)
             reply["actions"].append(action("Show more"))
         return reply
 
@@ -241,11 +287,6 @@ class Turn:
                               "with your current filters. What else would you like?")
         if "light" in text:
             dishes = sorted(dishes, key=lambda d: not re.search("salad|idli|upma|khichdi|sprouts", d["name"].lower()))
-        if re.search(r"\b(show|list|find|suggest|options|recommendations?|dikhao|batao|kya)\b", text) or "?" in text:
-            choices = [d for d in dishes if d["price"] * count <= available][:3]
-            if choices:
-                return self.options(choices, count, "Which one would you like?")
-            return self.reply(f"I couldn’t find a match within ₹{available}.")
         return await self.edit(dishes[0], count)
 
     def options(self, choices, count, prompt):

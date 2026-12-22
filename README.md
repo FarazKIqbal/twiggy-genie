@@ -39,6 +39,21 @@ Open [Twiggy Genie](http://127.0.0.1:8000/) and check [catalogue counts](http://
 
 For UI development, leave the API on port 8000 and run `npm --prefix frontend run dev` in a second terminal. Use port 8000 directly for MCP.
 
+## English and Hinglish
+
+Try these messages in a new demo session.
+
+| Message | Expected behavior |
+| --- | --- |
+| `What can I get for 200 rupees?` | Browse options within ₹200 without changing the cart. |
+| `Aur dikhao` | See the next page if more dishes match. |
+| `Dusra wala add karo` | Choose the second dish from the latest page. |
+| `Ek aur` | Request an extra portion. The spending limit still applies. |
+| `Kitna hua?` | Check the total and ETA. |
+| `Checkout karo` then `Order mat karo` | Review and decline. No order is placed. |
+
+[Language rules](backend/genie_intent.py) recognize common Romanized Hindi spellings, amounts and food constraints. [Conversation logic](backend/genie.py) resolves references using recent choices, the current cart and pending approvals. Menu facts come from the supplied dataset. The local parser has no trained Hinglish model and does not learn from chats. It works best with one request per message. Devanagari and unfamiliar spellings are not reliably supported.
+
 ## Walk through an order
 
 1. Create a Bengaluru vegetarian account with peanut excluded and a ₹300 per-order budget. Use a fictional address.
