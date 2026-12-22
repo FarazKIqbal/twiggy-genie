@@ -1,4 +1,4 @@
-"""Twiggy HTTP application. Run with uvicorn main:app."""
+"""Twiggy HTTP application. Run with uvicorn backend.main:app."""
 
 import asyncio
 import copy
@@ -324,6 +324,6 @@ async def chat(body: Message):
     )
 
 
-dist = Path(__file__).parents[1] / "dist"
+dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 if dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True))

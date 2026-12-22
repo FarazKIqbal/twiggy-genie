@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite frontend",
-    "build": "tsc --noEmit -p frontend && vite build frontend"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
     "react": "^19.2.0",

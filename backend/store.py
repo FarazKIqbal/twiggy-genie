@@ -5,6 +5,7 @@ import os
 import secrets
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import (
@@ -25,7 +26,10 @@ if not url and os.getenv("VERCEL"):
     raise RuntimeError(
         "Configure DATABASE_URL with a persistent database before deploying."
     )
-url = url or "sqlite:///twiggy.db"
+if not url:
+    data_dir = Path(__file__).resolve().parent / "data"
+    data_dir.mkdir(exist_ok=True)
+    url = "sqlite:///" + (data_dir / "twiggy.db").as_posix()
 if url.startswith(("postgres://", "postgresql://")):
     url = "postgresql+psycopg://" + url.split("://", 1)[1]
 local = url.startswith("sqlite")

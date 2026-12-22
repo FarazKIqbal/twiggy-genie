@@ -17,5 +17,6 @@ coverage/
 *.tmp
 .playwright/
 
-.vercel
-.env*
+backend/data/
+dataset/archive/
+.ruff_cache/

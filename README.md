@@ -21,7 +21,7 @@ Review the exact total before placing a simulated order, then track it or cancel
 | `scripts/` | Live MCP client check |
 | `docs/` | Implementation notes |
 
-Run commands from the repository root. The package manifests, Vercel settings and thin Python launchers stay there so existing commands continue to work. Vite writes the production UI to `dist/`.
+Run commands from the repository root. Python commands use the backend, scripts and evaluations packages directly. Vite writes the production UI to `frontend/dist/`. See the [project plan](docs/PLAN.md) for the release checklist.
 
 ## Run locally
 
@@ -29,15 +29,15 @@ Use Python 3.11 and Node.js 22.12+ from the repository root. These commands use 
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt pytest
-npm ci
-npm run build
-.\.venv\Scripts\python -m uvicorn main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt pytest
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [Twiggy Genie](http://127.0.0.1:8000/) and check [catalogue counts](http://127.0.0.1:8000/api/health). FastAPI serves the built UI and creates SQLite tables in `twiggy.db` on startup. The JSON catalogue loads directly from [the dataset](dataset/twiggy_genie_v1). No seed command or API key is required.
+Open [Twiggy Genie](http://127.0.0.1:8000/) and check [catalogue counts](http://127.0.0.1:8000/api/health). FastAPI serves the built UI and creates SQLite tables in `backend/data/twiggy.db` on startup. The JSON catalogue loads directly from [the dataset](dataset/twiggy_genie_v1). No seed command or API key is required.
 
-For UI development, leave the API on port 8000 and run `npm run dev` in a second terminal. Use port 8000 directly for MCP.
+For UI development, leave the API on port 8000 and run `npm --prefix frontend run dev` in a second terminal. Use port 8000 directly for MCP.
 
 ## Walk through an order
 
@@ -80,8 +80,8 @@ With the local server running, open a second PowerShell terminal at the reposito
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q
-.\.venv\Scripts\python check_mcp.py http://127.0.0.1:8000
-.\.venv\Scripts\python evaluate.py --base-url http://127.0.0.1:8000 --output rerun.json
+.\.venv\Scripts\python -m scripts.check_mcp http://127.0.0.1:8000
+.\.venv\Scripts\python -m evaluations.evaluate --base-url http://127.0.0.1:8000 --output rerun.json
 ```
 
 [check_mcp.py](scripts/check_mcp.py) uses the MCP Python SDK to verify authentication, schemas and all eight tools. Two expected failures exercise a blocked dish and a replayed confirmation. [evaluate.py](evaluations/evaluate.py) drives the chat API with fresh profiles, checks persisted state and follows up only on qualifying checkout previews. Use `--limit 5` for a sample, then rerun with the same output path and `--resume` in place of the limit to keep previous attempts.
@@ -107,15 +107,17 @@ Six cases lacked evidence for a pass. The open catalogue lacked paneer biryani i
 ### Reproduce the hosted checks
 
 ```powershell
-.\.venv\Scripts\python check_mcp.py https://twiggy-genie-beta.vercel.app
-.\.venv\Scripts\python evaluate.py --base-url https://twiggy-genie-beta.vercel.app --limit 40 --output hosted-rerun.json
+.\.venv\Scripts\python -m scripts.check_mcp https://twiggy-genie-beta.vercel.app
+.\.venv\Scripts\python -m evaluations.evaluate --base-url https://twiggy-genie-beta.vercel.app --limit 40 --output hosted-rerun.json
 ```
 
 An early client test rejected optional fields because the MCP server emitted nulls where the schema required integers. The output model now omits absent fields. The MCP client check exercises schema validation for every tool, including the two intentional rejections.
 
 ## Deployment
 
-Build the Vite project with `npm run build` and serve `dist` on Vercel. Keep the Python entry point at `api/index.py` and route `/api/*` and `/mcp` to it. Configure `DATABASE_URL` as a persistent PostgreSQL connection string, for example a Neon pooled URL with TLS. Allow the database role to create the application tables. Verify the deployed health endpoint and run `check_mcp.py` against the deployed origin before sharing it.
+Maintain Python dependencies in `backend/requirements.txt`. Vercel needs a standalone copy next to its entry point. After changing dependencies, run `Copy-Item backend/requirements.txt api/requirements.txt`. The test suite checks that both files match.
+
+Build the Vite project with `npm --prefix frontend run build` and serve `frontend/dist` on Vercel. Keep the Python entry point at `api/index.py` and route `/api/*` and `/mcp` to it. Configure `DATABASE_URL` as a persistent PostgreSQL connection string, for example a Neon pooled URL with TLS. Allow the database role to create the application tables. Verify the deployed health endpoint and run `python -m scripts.check_mcp` against the deployed origin before sharing it.
 
 Optional server variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` enable GPT-OSS 20B search hints. Set them in the server environment or a local `.env`. With these enabled, search messages can leave the application. Never put credentials in Vite client variables.
 

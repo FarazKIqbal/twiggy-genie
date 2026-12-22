@@ -8,8 +8,10 @@
 tests
 evaluations
 scripts
-evaluate.py
-check_mcp.py
+backend/data
+dataset/archive
+frontend/node_modules
+frontend/dist
 docs
 node_modules
 dist
