@@ -1,0 +1,15 @@
+.venv
+.env*
+.git
+.local
+*.zip
+*.db*
+*.log
+tests
+docs
+node_modules
+dist
+__pycache__
+.pytest_cache
+eval-results.json
+*.csv
