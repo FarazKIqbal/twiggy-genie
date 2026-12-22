@@ -28,6 +28,26 @@ def invoke(c, h, name, **args):
     return r.json()
 
 
+def test_delhi_menu(client):
+    import json
+    h = user(client, city="Delhi", budget=300, allergens=[])
+
+    def ask(message):
+        response = client.post("/api/chat", headers=h, json={"message":message})
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert events[-1]["type"] == "done"
+        assert events[-1]["cart"]["items"] == []
+        return events[-1]["dishes"]
+
+    first = ask("menu")
+    assert len(first) == 3
+    assert all(d["price"] <= 300 and d["veg_type"] == "veg" for d in first)
+    assert {d["id"] for d in first}.isdisjoint(d["id"] for d in ask("Show more"))
+    assert ask("menu dikhao")
+    assert ask("show me the menu")
+    assert not ask("unicorn menu")
+
+
 def test_isolation_and_replay(client):
     c = client
     a, b = user(c), user(c)

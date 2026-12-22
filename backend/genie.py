@@ -95,6 +95,13 @@ class Turn:
         if not result["ok"]:
             return self.reply(result["message"])
         self.cart = result["cart"]
+        if options and "menu" in options and text in {"more", "show more", "next", "aur dikhao"}:
+            return await self.browse(**options["menu"])
+        if re.search(r"\bmenus?\b", text):
+            request = re.sub(r"\b(?:menus?|browse|see|view|your|available|what's|today's|full)\b", " ", text)
+            query, _, filters, restaurant = parse(request, self.memory, self.profile["city"])
+            self.limit = self.memory.get("limit")
+            return await self.browse(query, restaurant, filters)
         if text in {"review", "review cart", "review my cart", "checkout", "check out", "preview order"}:
             return await self.preview(self.cart)
         if text in {"cart", "show cart", "view cart", "show my cart", "what's in my cart?"}:
@@ -139,6 +146,26 @@ class Turn:
             return self.reply("What dish or cuisine are you in the mood for?")
 
         return await self.find(text, query, count or 1, restaurant)
+
+    async def browse(self, query, restaurant, filters, offset=0):
+        cap = self.cart["budget"]
+        if self.limit is not None:
+            cap = min(cap, self.limit)
+        result = await self.tool("search_restaurants", dict(
+            filters, query=restaurant or query, max_price=cap, time_aware=not query, limit=50))
+        if not result["ok"]:
+            return self.reply(result["message"])
+        dishes = matches(result, query, restaurant)
+        page = dishes[offset:offset+3]
+        city = self.profile["city"]
+        if not page:
+            return self.reply(f"No matching dishes in {city} within ₹{cap}. Try another cuisine or dish.")
+        reply = self.options(page, 1, f"Here are some options in {city} within ₹{cap}. Which would you like?")
+        if offset + 3 < len(dishes):
+            self.memory["options"]["menu"] = dict(query=query, restaurant=restaurant,
+                                                   filters=filters, offset=offset+3)
+            reply["actions"].append(action("Show more"))
+        return reply
 
     async def offer_milder(self, query, count, restaurant):
         items = self.cart["items"]
