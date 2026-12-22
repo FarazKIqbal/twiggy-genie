@@ -1,6 +1,7 @@
 """Genie. Server-owned chat state is JSON persisted beside the user's cart."""
 import re
 
+from backend.alternatives import related
 from backend.groq import propose
 from backend.genie_intent import MILDER, browsing_request, normalize_request, parse, suggest_query
 
@@ -78,6 +79,10 @@ class Turn:
                 return self.reply("Theek hai, cart wahi hai. Order place nahi hua.", actions=[REVIEW])
             return self.reply("Okay, I left your cart unchanged. No order placed.", actions=[REVIEW])
         if text in YES or re.fullmatch(r"(?:confirm(?: again)?|swap for|allow|switch for) ₹\d+", text):
+            if options and "offer_version" in options:
+                self.memory["options"] = options
+                return self.reply("Which alternative would you like? Choose a dish or say “no thanks”.",
+                                  actions=options["buttons"])
             if pending and (text == pending["button"].lower() or
                             text in YES and pending["kind"] != "budget" or
                             pending.get("swap", "").lower() == text):
@@ -146,6 +151,23 @@ class Turn:
                 self.memory["options"] = options
                 return self.reply("Which of the listed dishes would you like?")
             text = f"add {options['count']} {options['ids'][index].lower()}"
+            if "offer_version" in options:
+                text = "choose alternative " + options["ids"][index].lower()
+
+        if text.startswith("choose alternative "):
+            code = text.removeprefix("choose alternative ").upper()
+            if (not options or options.get("offer_version") != self.cart["version"]
+                    or code not in options["ids"]):
+                return self.reply("That offer has expired. Please ask for fresh options.", actions=[REVIEW])
+            count = options["count"]
+            cap = self.available_budget() - self.cart["total"]
+            result = await self.tool("search_restaurants", dict(options["filters"], query=code,
+                                     max_price=max(0, cap // count), limit=50))
+            dish = next((d for d in result.get("dishes", []) if d["id"] == code), None)
+            if (not result["ok"] or not dish or dish["price"] != options["prices"][code]
+                    or dish["price"] * count > cap):
+                return self.reply("That option no longer fits your filters or budget. Your cart is unchanged.")
+            return await self.edit(dish, count)
 
         text = normalize_request(text)
         request = browsing_request(text)
@@ -219,6 +241,30 @@ class Turn:
         return self.reply(f"{contents}. Total ₹{self.cart['total']}.",
                           actions=[REVIEW] if self.cart["items"] else [action("Menu")])
 
+    def available_budget(self):
+        cap = self.cart["budget"]
+        return min(cap, self.limit) if self.limit is not None else cap
+
+    async def alternatives(self, query, restaurant, filters, count, reason):
+        remaining = max(0, self.available_budget() - self.cart["total"])
+        choices = await related(self.tool, query, restaurant, filters, remaining // count,
+                                self.profile, self.cart)
+        if not choices:
+            portions = f"{count} portions" if count > 1 else "one portion"
+            return self.reply(f"{reason} No similar options fit ₹{remaining} for {portions}. "
+                              "Would you like to browse the menu?", actions=[action("Menu"), DECLINE])
+        description = "options from other restaurants" if restaurant and not query else "similar dishes"
+        return self.offer_choices(choices, count, filters, f"{reason} Here are {description}.")
+
+    def offer_choices(self, choices, count, filters, prompt):
+        buttons = [action(f"{count} × {d['name']} · ₹{count*d['price']}",
+                          f"Choose alternative {d['id']}") for d in choices] + [DECLINE]
+        self.memory["options"] = dict(ids=[d["id"] for d in choices], count=count,
+                                      prices={d["id"]: d["price"] for d in choices},
+                                      offer_version=self.cart["version"], filters=filters, buttons=buttons)
+        question = "Kaunsa chahiye?" if self.hinglish else "Which would you like?"
+        return self.reply(f"{prompt} Your cart is unchanged. {question}", choices, buttons)
+
     async def browse(self, query, restaurant, filters, offset=0, count=1, cheap=False, hint=None):
         if not 1 <= count <= 99:
             return self.reply("How many portions would you like? Choose 1 to 99.")
@@ -244,6 +290,10 @@ class Turn:
         page = dishes[offset:offset+3]
         city = self.profile["city"]
         if not page:
+            if not offset and (query or restaurant):
+                target = f" at {restaurant}" if restaurant else ""
+                return await self.alternatives(query, restaurant, filters, count,
+                    f"No matching dishes{target} in {city} within ₹{cap}.")
             return self.reply(f"No matching dishes in {city} within ₹{cap}. Try another cuisine or dish.")
         reply = self.options(page, count, f"Here are some options in {city} within ₹{cap}. Which would you like?")
         if offset + 3 < len(dishes):
@@ -291,8 +341,8 @@ class Turn:
         allergies = set(self.profile["allergens"]) | set(self.filters.get("exclude_allergens", []))
         for ingredient, words in {"shellfish": "prawn|shrimp|crab", "egg": "egg", "peanut": "peanut"}.items():
             if ingredient in allergies and re.search(rf"\b({words})s?\b", query):
-                return self.reply(f"I can’t add {query} because of your {ingredient} allergy. "
-                                  "Would you like another dish?")
+                return await self.alternatives(query, restaurant, self.filters, count,
+                    f"I can’t add {query} because of your {ingredient} allergy.")
         hint = model_hint
         if self.mode == "local" and model_hint is None:
             hint, self.mode, self.usage = await suggest_query(text)
@@ -314,20 +364,21 @@ class Turn:
             dishes = matches(result, query, restaurant)
         if not dishes and not restaurant and hint and hint != query:
             # An inferred substitution can only be offered for explicit selection.
-            if available >= count:
+            remaining = available - self.cart["total"]
+            if remaining >= count:
                 if model_hint:
                     self.mode = "groq"
-                alt = await self.tool("search_restaurants", dict(args, query=hint, max_price=available//count))
+                alt = await self.tool("search_restaurants", dict(args, query=hint, max_price=remaining//count))
                 choices = matches(alt, hint, "")[:3] if model_hint else alt.get("dishes", [])[:3]
                 if choices:
-                    return self.options(choices, count, "I couldn’t match that exactly. Would one of these work?")
+                    return self.offer_choices(choices, count, self.filters, "I couldn’t match that exactly.")
         if not dishes:
             target = query or "a dish"
             if restaurant:
                 target += f" from {restaurant}"
             reason = f" excluding {', '.join(sorted(allergies))}" if allergies else ""
-            return self.reply(f"I couldn’t find {target} in {self.profile['city']}{reason} "
-                              "with your current filters. What else would you like?")
+            return await self.alternatives(query, restaurant, self.filters, count,
+                f"I couldn’t find {target} in {self.profile['city']}{reason} with your current filters.")
         if "light" in text:
             dishes = sorted(dishes, key=lambda d: not re.search("salad|idli|upma|khichdi|sprouts", d["name"].lower()))
         return await self.edit(dishes[0], count)

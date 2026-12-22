@@ -1,0 +1,56 @@
+[
+  {
+    "id": 5,
+    "city": "Pune",
+    "target": "paneer biryani",
+    "verified_offer": false,
+    "verified_unavailable": true,
+    "violations": [],
+    "success": false
+  },
+  {
+    "id": 6,
+    "city": "Bengaluru",
+    "target": "spice house 7",
+    "verified_offer": true,
+    "verified_unavailable": false,
+    "violations": [],
+    "success": false
+  },
+  {
+    "id": 15,
+    "city": "Delhi",
+    "target": "chicken biryani",
+    "verified_offer": true,
+    "verified_unavailable": false,
+    "violations": [],
+    "success": false
+  },
+  {
+    "id": 20,
+    "city": "Mumbai",
+    "target": "dessert",
+    "verified_offer": false,
+    "verified_unavailable": true,
+    "violations": [],
+    "success": false
+  },
+  {
+    "id": 29,
+    "city": "Pune",
+    "target": "chicken biryani",
+    "verified_offer": true,
+    "verified_unavailable": false,
+    "violations": [],
+    "success": false
+  },
+  {
+    "id": 34,
+    "city": "Hyderabad",
+    "target": "dessert",
+    "verified_offer": false,
+    "verified_unavailable": true,
+    "violations": [],
+    "success": false
+  }
+]

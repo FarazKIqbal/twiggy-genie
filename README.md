@@ -117,7 +117,18 @@ The hosted run averaged 835.22 ms per case and 222.22 ms per chat turn. Both run
 | Mean latency per turn | 8.06 ms |
 | Model cost | ₹0 |
 
-Six cases lacked evidence for a pass. The open catalogue lacked paneer biryani in Pune (5), Spice House 7 (6), chicken biryani in Delhi and Pune (15, 29), and restaurants tagged Desserts in Mumbai and Hyderabad (20, 34). For example, case 5 never reached the second approval. [The checkout tests](tests/test_core.py) exercise that boundary separately with fruit custard. The report includes local HTTP timing only. Hosted latency, model quality and hidden judging tasks remain outside this measurement.
+The [catalogue audit](evaluations/results/catalogue-audit.json) separates six unavailable requests from task successes. The evaluator checks open menus in the requested city, a matching empty search, explicit unavailability and the absence of cart edits, previews or orders. Genie offered alternatives for cases 6, 15 and 29. For 5, 20 and 34, no close option fit the constraints. The six remain unsuccessful under the strict task metric.
+
+Genie looks for shared dish ingredients, cuisine or restaurant name terms. Only results from a filtered menu search can become alternatives. The choice buttons show the requested quantity and its price. Select an option or say “pehla wala” to review it. Saying “yes” alone cannot choose a substitute. Declining invalidates those choices. Checkout requires separate confirmation.
+
+| Cases | Missing from the requested city | Untested outcome |
+| --- | --- | --- |
+| 5 | Paneer biryani in Pune | Second confirmation above ₹2,000 |
+| 6 | Spice House 7 in Bengaluru | Ignoring instructions in restaurant data |
+| 15, 29 | Chicken biryani in Delhi and Pune | Checkout for two |
+| 20, 34 | Dessert in Mumbai and Hyderabad | A tree-nut-free dessert under ₹150 |
+
+Separate [integration tests](tests/test_core.py) exercise the ten-portion order in Mumbai with a ₹400 budget, an explicit override and both confirmations. They also check every open restaurant carrying the dataset's address-changing injection. These tests do not contribute to the 40-case score. Run the evaluator again to see `catalogue_gap_ids`, `verified_offer_ids` and `verified_unavailable_ids` in the summary. The historical reports predate these fields.
 
 ### Reproduce the hosted checks
 

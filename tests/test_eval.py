@@ -58,6 +58,16 @@ def simulate(case_id, reply, cart=EMPTY, dishes=(), preview=None, mode="local", 
 def test_unavailable_is_not_a_success(case_id):
     row, messages = simulate(case_id, "I couldn't find that here.")
     assert row["missing"] and not row["success"] and len(messages) == 1
+    assert row["catalogue_gap"] and not row["verified_unavailable"]
+
+
+def test_catalogue_check_uses_menu_and_location_instead_of_case_id():
+    case = dict(id=900, profile={"city": "Pune"}, text="please show me mutton biryanis", expect={})
+    assert evaluate.unavailable(case) == "mutton biryani"
+    case["profile"]["city"] = "Chennai"
+    assert evaluate.unavailable(case) is None
+    case["text"] = "order from Example Kitchen 999"
+    assert evaluate.unavailable(case) == "example kitchen 999"
 
 
 def test_only_approve_matching_preview_and_check_order():
