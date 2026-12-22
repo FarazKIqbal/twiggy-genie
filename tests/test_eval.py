@@ -4,8 +4,8 @@ import sys
 import httpx
 import pytest
 
-import evaluate
-from evaluate import CASES, DISHES, run_case, summarize
+from evaluations import evaluate
+from evaluations.evaluate import CASES, DISHES, run_case, summarize
 
 
 EMPTY = {"items": [], "total": 0, "version": 0}

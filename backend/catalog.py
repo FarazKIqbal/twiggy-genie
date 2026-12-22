@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 IST = timezone(timedelta(hours=5, minutes=30))
-ROOT = Path(__file__).parent / "dataset" / "twiggy_genie_v1"
+ROOT = Path(__file__).parents[1] / "dataset" / "twiggy_genie_v1"
 
 
 def load(name):

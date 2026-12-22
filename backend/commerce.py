@@ -4,7 +4,7 @@ from datetime import date, datetime
 import secrets
 import time
 
-from catalog import IST, detail, dishes, menus, problem, restaurants, search
+from backend.catalog import IST, detail, dishes, menus, problem, restaurants, search
 
 STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
 

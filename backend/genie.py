@@ -1,7 +1,7 @@
 """Genie. Server-owned chat state is JSON persisted beside the user's cart."""
 import re
 
-from genie_intent import MILDER, parse, suggest_query
+from backend.genie_intent import MILDER, parse, suggest_query
 
 
 def action(label, message=None):

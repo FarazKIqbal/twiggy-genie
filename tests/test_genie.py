@@ -3,7 +3,7 @@ import asyncio
 
 import pytest
 
-import genie
+from backend import genie
 
 
 def dish(code, name, restaurant, price, rating):

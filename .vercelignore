@@ -6,6 +6,10 @@
 *.db*
 *.log
 tests
+evaluations
+scripts
+evaluate.py
+check_mcp.py
 docs
 node_modules
 dist

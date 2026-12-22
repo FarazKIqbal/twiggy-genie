@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import create_engine
 
-import catalog
-import commerce
-import store
+from backend import catalog
+from backend import commerce
+from backend import store
 
 
 @pytest.fixture

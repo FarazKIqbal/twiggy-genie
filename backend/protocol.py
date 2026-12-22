@@ -7,8 +7,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field, StrictBool, model_serializer
 from starlette.concurrency import run_in_threadpool
 
-import commerce
-import store
+from backend import commerce
+from backend import store
 
 # Origin checks for both transports are performed in main.Auth.
 mcp = FastMCP(

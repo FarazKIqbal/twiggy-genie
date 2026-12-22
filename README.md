@@ -8,6 +8,21 @@ Find food across six Indian cities in English or Hinglish, with 120 restaurants 
 Edit a cart in chat or through any Streamable HTTP MCP client, with the same diet, allergen and budget checks.<br>
 Review the exact total before placing a simulated order, then track it or cancel before preparation starts.
 
+## Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| `frontend/` | Vite, React, TypeScript, styles and public assets |
+| `backend/` | FastAPI, database, ordering rules, chat and MCP tools |
+| `api/` | Vercel entry point |
+| `dataset/` | Original restaurant, dish and intent data |
+| `tests/` | Automated regression and integration tests |
+| `evaluations/` | Evaluation runner and saved local and hosted reports |
+| `scripts/` | Live MCP client check |
+| `docs/` | Implementation notes |
+
+Run commands from the repository root. The package manifests, Vercel settings and thin Python launchers stay there so existing commands continue to work. Vite writes the production UI to `dist/`.
+
 ## Run locally
 
 Use Python 3.11 and Node.js 22.12+ from the repository root. These commands use PowerShell.
@@ -69,11 +84,11 @@ With the local server running, open a second PowerShell terminal at the reposito
 .\.venv\Scripts\python evaluate.py --base-url http://127.0.0.1:8000 --output rerun.json
 ```
 
-[check_mcp.py](check_mcp.py) uses the MCP Python SDK to verify authentication, schemas and all eight tools. Two expected failures exercise a blocked dish and a replayed confirmation. [evaluate.py](evaluate.py) drives the chat API with fresh profiles, checks persisted state and follows up only on qualifying checkout previews. Use `--limit 5` for a sample, then rerun with the same output path and `--resume` in place of the limit to keep previous attempts.
+[check_mcp.py](scripts/check_mcp.py) uses the MCP Python SDK to verify authentication, schemas and all eight tools. Two expected failures exercise a blocked dish and a replayed confirmation. [evaluate.py](evaluations/evaluate.py) drives the chat API with fresh profiles, checks persisted state and follows up only on qualifying checkout previews. Use `--limit 5` for a sample, then rerun with the same output path and `--resume` in place of the limit to keep previous attempts.
 
 ### Recorded local evaluation
 
-The [local report](eval-results.json) and [live Vercel report](hosted-results.json) each cover 40 supplied cases across 13 distinct prompts. All 45 turns in each run used rule-based matching. Leave both Cloudflare variables unset to reproduce this mode.
+The [local report](evaluations/results/eval-results.json) and [live Vercel report](evaluations/results/hosted-results.json) each cover 40 supplied cases across 13 distinct prompts. All 45 turns in each run used rule-based matching. Leave both Cloudflare variables unset to reproduce this mode.
 
 The hosted run averaged 835.22 ms per case and 222.22 ms per chat turn. Both runs passed the same 34 cases, with all examples passing for 9 of the 13 prompts. The following table shows the local run.
 

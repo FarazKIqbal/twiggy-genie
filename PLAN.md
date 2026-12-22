@@ -12,7 +12,7 @@ Build a food ordering assistant that people can use confidently in Genie or anot
 
 ## Core checklist
 
-The [live app](https://twiggy-genie-beta.vercel.app) uses Vercel Hobby and Neon Free. All eight tools passed an official SDK client check. The [hosted report](hosted-results.json) records 34 passes across 40 requests with zero detected constraint violations. Search uses local language rules. Cloudflare model access remains unverified.
+The [live app](https://twiggy-genie-beta.vercel.app) uses Vercel Hobby and Neon Free. All eight tools passed an official SDK client check. The [hosted report](evaluations/results/hosted-results.json) records 34 passes across 40 requests with zero detected constraint violations. Search uses local language rules. Cloudflare model access remains unverified.
 
 **Resume here.** No daily work is required. If you have five minutes, try the demo and explain why the ₹228 swap needs separate confirmation. With another ten minutes, inspect a failing case in the report and run the MCP check. Before the deadline, rehearse the walkthrough and submit the links and three-line description. Voice is still optional.
 

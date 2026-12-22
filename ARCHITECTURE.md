@@ -16,13 +16,13 @@ MCP client ── /mcp (Streamable HTTP) ───────────┤
 
 ## One diner per request
 
-[main.py](main.py) resolves the bearer token before a protected request and binds the diner ID to the request context. Tools accept no caller-supplied diner ID. Registration hashes passwords with Argon2. [store.py](store.py) stores digests of random session tokens with a seven-day expiry. Each evaluation token starts with a separate account, empty cart and empty history.
+[main.py](backend/main.py) resolves the bearer token before a protected request and binds the diner ID to the request context. Tools accept no caller-supplied diner ID. Registration hashes passwords with Argon2. [store.py](backend/store.py) stores digests of random session tokens with a seven-day expiry. Each evaluation token starts with a separate account, empty cart and empty history.
 
 The diner row holds a JSON document containing profile, cart, previews, chat memory, budget plans and orders. This keeps a checkout atomic with one row lock in PostgreSQL. Local SQLite serializes writes with `BEGIN IMMEDIATE`. The trade-off is that reading and rewriting the document grows more expensive with order history. A larger service could move orders into an indexed table and maintain a daily spending ledger.
 
 ## A turn can lose a race
 
-[protocol.py](protocol.py) registers eight FastMCP tools with validated arguments and structured responses. External MCP requests use the HTTP transport. Genie and the REST tool endpoint invoke the same SDK registry in process, avoiding an HTTP round trip per call.
+[protocol.py](backend/protocol.py) registers eight FastMCP tools with validated arguments and structured responses. External MCP requests use the HTTP transport. Genie and the REST tool endpoint invoke the same SDK registry in process, avoiding an HTTP round trip per call.
 
 Direct tool writes run in a database transaction. A chat turn instead takes a snapshot, runs tools on a private copy and compares the original to the locked row before committing. This keeps the database connection free during optional model inference. If another request changed the row, Genie discards its copy and asks the diner to review the cart.
 
@@ -30,17 +30,17 @@ The chat endpoint streams newline-delimited JSON. Tool events provide progress. 
 
 ## Finding an eligible meal
 
-[catalog.py](catalog.py) indexes the supplied JSON by stable IDs at import. Search filters by city, `is_open`, profile restrictions and requested criteria before ranking. Listed hours are descriptive. Menu lookup returns the full menu with eligibility flags. The server checks eligibility again on cart edits, preview and placement.
+[catalog.py](backend/catalog.py) indexes the supplied JSON by stable IDs at import. Search filters by city, `is_open`, profile restrictions and requested criteria before ranking. Listed hours are descriptive. Menu lookup returns the full menu with eligibility flags. The server checks eligibility again on cart edits, preview and placement.
 
 ETA adds preparation time to great-circle travel at 24 km/h, rounded up to whole travel minutes. Without coordinates the app uses the average restaurant location in the selected city. The cart takes the longest dish ETA. Time-aware ranking uses dish-name preferences by hour in India, so an explicit food query can still match outside its usual meal time.
 
-[genie_intent.py](genie_intent.py) extracts quantities, prices, dietary constraints and English or Hinglish food terms. [genie.py](genie.py) uses conversation state to interpret edits. An ambiguous “make it two” needs a dish before a write. A clear edit changes the preview and requires fresh approval.
+[genie_intent.py](backend/genie_intent.py) extracts quantities, prices, dietary constraints and English or Hinglish food terms. [genie.py](backend/genie.py) uses conversation state to interpret edits. An ambiguous “make it two” needs a dish before a write. A clear edit changes the preview and requires fresh approval.
 
 When configured, Cloudflare receives the current search utterance for a short food phrase. The local controller can offer an inferred alternative after an exact search fails. The model receives no tool credentials, profile document or restaurant descriptions. Menu text is data. The controller owns confirmation handling and can continue with local matching if the provider fails.
 
 ## From cart to receipt
 
-1. **Edit.** [commerce.py](commerce.py) builds a candidate cart from one restaurant. Quantity is absolute. Zero removes a line. A restaurant switch requires replacement. A failed edit preserves the previous items. Successful edits advance the revision and clear old previews.
+1. **Edit.** [commerce.py](backend/commerce.py) builds a candidate cart from one restaurant. Quantity is absolute. Zero removes a line. A restaurant switch requires replacement. A failed edit preserves the previous items. Successful edits advance the revision and clear old previews.
 2. **Resolve budget.** An overage creates an offer bound to the revision, candidate items, available budget, total and Indian calendar day. Even a client sending approval on the first attempt must see the offer first. Accepting it allows that basket to proceed to review.
 3. **Preview.** The server stores a random confirmation ID with the current revision, total, day and five-minute expiry. A new preview replaces the previous one. Profile updates invalidate it too.
 4. **Place.** The server checks the preview, eligibility, budget and total again. Above ₹2,000 it first returns a second ID and leaves the cart intact. The next request must supply both IDs. On success the transaction records the order, empties the cart and invalidates the preview. Concurrent retries can create at most one order from that preview.
@@ -57,6 +57,6 @@ For example, ₹3,500 per week gives ₹500 a day. A ₹350 lunch leaves ₹150.
 ## Limits
 
 - A third-party client controls its own interface. The server verifies the sequence of requests and matching IDs. It cannot verify that the client actually displayed the total or obtained human consent.
-- Local language matching has a limited vocabulary. The [evaluation report](eval-results.json) measures the supplied cases, including repeated prompts and unavailable foods. It does not establish reliability on arbitrary dialogue.
+- Local language matching has a limited vocabulary. The [evaluation report](evaluations/results/eval-results.json) measures the supplied cases, including repeated prompts and unavailable foods. It does not establish reliability on arbitrary dialogue.
 - Dish flags come from the dataset. Cross-contact, real stock, road traffic, payment and dispatch are outside the simulation.
 - The public token endpoint creates persistent test accounts. A longer-running deployment would need abuse controls and a retention policy for test data.

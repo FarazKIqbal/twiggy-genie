@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 _temp = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = "sqlite:///" + _temp.name + "/test.db"
-from main import app
+from backend.main import app
 
 
 @pytest.fixture(scope="module")
