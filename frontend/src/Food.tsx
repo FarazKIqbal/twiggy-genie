@@ -2,10 +2,9 @@ import { useState } from "react"
 import { Icon, Logo } from "./icons"
 import { allergenName, diets } from "./Account"
 import type { Cart, Dish, Item, Order, Profile } from "./api"
+import { photo } from "./photos"
 
 export const price = (n: number) => "₹" + n.toLocaleString("en-IN")
-const photo = (name: string) =>
-  /dosa/i.test(name) ? "/dosa.jpg" : /pav bhaji/i.test(name) ? "/pav.jpg" : null
 export const dosa = "Add one Mysore Masala Dosa under ₹300"
 const options = [
   ["Mysore Masala Dosa", dosa],

@@ -28,8 +28,8 @@ class Chat:
         self.items = []
         self.version = 0
 
-    def say(self, message):
-        return asyncio.run(genie.respond(message, self.memory, self.profile, self.tool))
+    def say(self, message, tool_call=None):
+        return asyncio.run(genie.respond(message, self.memory, self.profile, self.tool, tool_call))
 
     async def tool(self, name, args):
         self.calls.append(name)
@@ -72,6 +72,53 @@ class Chat:
 def chat(monkeypatch):
     monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
     return Chat()
+
+
+@pytest.mark.parametrize("message,query", [
+    ("show me dosa under 300", "dosa"),
+    ("bhai dosa khane ka mann hai", "dosa"),
+    ("I feel like having pav bhaji tonight", "pav bhaji"),
+    ("yaar pav bhaji dikhao please", "pav bhaji"),
+])
+def test_model_search_offers_real_options_only(chat, message, query):
+    reply = chat.say(message, dict(name="search_restaurants", arguments=dict(query=query)))
+    assert reply["mode"] == "qwen"
+    assert reply["dishes"] and all(query in d["name"].lower() for d in reply["dishes"])
+    assert not chat.items and "add_to_cart" not in chat.calls
+    chat.say(reply["actions"][0]["message"])
+    assert chat.items[0]["id"] == reply["dishes"][0]["id"]
+
+
+@pytest.mark.parametrize("message", ["what's in my basket?", "mere cart ka total batao"])
+def test_model_reads_server_total(chat, message):
+    chat.say("add pav bhaji")
+    reply = chat.say(message, dict(name="view_cart", arguments={}))
+    assert reply["mode"] == "qwen" and "₹114" in reply["text"]
+    assert chat.calls[-1] == "view_cart"
+
+
+@pytest.mark.parametrize("call", [
+    False, [], "yes", {"name": "place_order", "arguments": {"confirmation_id": "1"}},
+    {"name": "add_to_cart", "arguments": {"dish_id": "D1511"}},
+    {"name": "cancel_order", "arguments": {}},
+    {"name": "search_restaurants", "arguments": {"query": "dosa", "max_price": 9999}},
+    {"name": "search_restaurants", "arguments": {"query": "pav bhaji"}},
+    {"name": "search_restaurants", "arguments": {"query": ["dosa"]}},
+])
+def test_invalid_model_calls_fall_back_without_mutation(chat, call):
+    reply = chat.say("dosa dikhao", call)
+    assert reply["mode"] == "fallback" and reply["dishes"][0]["id"] == "D2114"
+    assert chat.calls == ["view_cart", "search_restaurants"]
+
+
+def test_model_cannot_override_budget_or_confirm(chat):
+    call = dict(name="search_restaurants", arguments={"query": "dosa"})
+    assert not chat.say("show me dosa under 150", call)["dishes"]
+    chat.say("add pav bhaji")
+    chat.say("review cart")
+    reply = chat.say("mere cart ka total batao", dict(name="place_order", arguments={}))
+    assert not reply["order"] and "place_order" not in chat.calls
+    assert not chat.say("haan")["order"]
 
 
 @pytest.mark.parametrize("message", ["make it two", "something nice"])

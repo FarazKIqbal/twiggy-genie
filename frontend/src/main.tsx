@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
+import { useModel } from "./useModel"
 import { Account, Credits, demo, type AccountMode } from "./Account"
 import {
   api,
@@ -71,6 +72,7 @@ async function getCart(token: string) {
 
 const sessionKey = "twiggy-session"
 function App() {
+  const model = useModel()
   const [session, setSession] = useState<Session>()
   const [panel, setPanel] = useState<Panel>()
   const [busy, setBusy] = useState(false)
@@ -162,6 +164,7 @@ function App() {
         setHistory((old) => [...old.slice(0, -1), { ...old.at(-1)!, ...change }])
       let text = ""
       try {
+        const toolCall = await model.infer(message.trim())
         await stream(active.token, message.trim(), (event) => {
           if (event.type === "tool") setCalls((old) => [...old, event])
           if (event.type === "delta") {
@@ -172,7 +175,7 @@ function App() {
             sync(event.cart)
             update({ reply: event })
           }
-        })
+        }, toolCall)
       } catch (err) {
         if (err instanceof Expired) throw err
         update({ text: "I lost the reply. Check your cart and orders before trying again." })
@@ -426,6 +429,13 @@ function App() {
             </button>
           </form>
           <Preferences profile={profile ?? demo} />
+          <button className="chip" disabled={busy && !model.skip} onClick={model.skip ?? model.toggle}>
+            {model.skip ? "Qwen is thinking · Skip to menu matching" :
+              model.status === "ready" ? "On-device AI on · Turn off" :
+              model.status === "loading" ? "Loading Qwen · Cancel" :
+              model.status === "failed" ? "Using menu matching · Retry AI" :
+              "Enable on-device AI · ~1 GB download"}
+          </button>
           {!panel && alert}
           <div ref={tail} />
         </section>

@@ -36,7 +36,9 @@ ETA adds preparation time to great-circle travel at 24 km/h, rounded up to whole
 
 [genie_intent.py](backend/genie_intent.py) extracts quantities, prices, dietary constraints and English or Hinglish food terms. [genie.py](backend/genie.py) uses conversation state to interpret edits. An ambiguous “make it two” needs a dish before a write. A clear edit changes the preview and requires fresh approval.
 
-When configured, Cloudflare receives the current search utterance for a short food phrase. The local controller can offer an inferred alternative after an exact search fails. The model receives no tool credentials, profile document or restaurant descriptions. Menu text is data. The controller owns confirmation handling and can continue with local matching if the provider fails.
+The optional browser worker runs quantized Qwen3 0.6B with two function schemas. It passes a single proposed call to FastAPI alongside the original utterance. The server treats the call as untrusted. A cart read uses the current turn's authenticated snapshot. A search phrase must occur in the message, and the server derives quantities, limits, dietary exclusions and restaurant constraints separately. When exact matching fails, an inferred alternative requires explicit selection. Tool output is rendered from catalog and cart data. Model text never authorizes writes. Unsupported calls, timeouts and skipped inference leave the local controller available.
+
+Separately configured Cloudflare hints can receive search utterances on the legacy path. Neither model receives tool credentials, profile documents or restaurant descriptions.
 
 ## From cart to receipt
 

@@ -229,6 +229,7 @@ async def tools(name: str, args: dict):
 
 class Message(BaseModel):
     message: str = Field(min_length=1, max_length=1500)
+    tool_call: object = None
 
 
 def commit_turn(uid, original, updated):
@@ -248,7 +249,7 @@ def safe(data):
     }
 
 
-async def stream(uid, message):
+async def stream(uid, message, tool_call=None):
     events = asyncio.Queue()
 
     async def agent():
@@ -273,7 +274,7 @@ async def stream(uid, message):
 
             placements = []
             output = await genie.respond(
-                message, state["memory"], state["profile"], tool
+                message, state["memory"], state["profile"], tool, tool_call
             )
             if not await run_in_threadpool(commit_turn, uid, original, state):
                 await events.put(
@@ -318,7 +319,7 @@ async def stream(uid, message):
 @app.post("/api/chat")
 async def chat(body: Message):
     return StreamingResponse(
-        stream(principal.get(), body.message),
+        stream(principal.get(), body.message, body.tool_call),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

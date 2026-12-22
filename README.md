@@ -134,6 +134,16 @@ Maintain Python dependencies in `backend/requirements.txt`. Vercel needs a stand
 
 Build the Vite project with `npm --prefix frontend run build` and serve `frontend/dist` on Vercel. Keep the Python entry point at `api/index.py` and route `/api/*` and `/mcp` to it. Configure `DATABASE_URL` as a persistent PostgreSQL connection string, for example a Neon pooled URL with TLS. Allow the database role to create the application tables. Verify the deployed health endpoint and run `python -m scripts.check_mcp` against the deployed origin before sharing it.
 
-Optional server variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` enable GPT-OSS 20B search hints. Set them in the server environment or a local `.env`. With these enabled, search messages can leave the application. Never put credentials in Vite client variables.
+### Free on-device tool calling
+
+Choose **Enable on-device AI** below the message box to load [Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) in a browser worker. Allow about 1 GB of data and several GB of working memory. Browser caching depends on available space. WebGPU is preferred. CPU inference can take over 40 seconds. You can cancel the download or skip inference and keep using regular chat.
+
+Try “I feel like having pav bhaji tonight” or “mere cart ka total batao”. Open the tool history to check the latest mode. `qwen` means the server used a model tool call, `fallback` means it used menu matching after an AI attempt, and `local` is the standard controller. Only search and cart reads are available to Qwen. The app sends the message and proposed call to FastAPI for validation. No inference service, API key, credit card or paid failover is required. The model can miss slang and unfamiliar spellings.
+
+To exercise real weights with Node 24, run a disposable local FastAPI instance on port 8047 and run `node evaluations/qwen.mjs` from the repository root. An optional directory argument selects an existing local ONNX model. This creates test diners. The original 40-case reports measure the default controller only.
+
+The separate, optional server variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` enable legacy GPT-OSS 20B search hints. Leave them unset for free on-device operation. With these enabled, search messages can leave the application. Never put credentials in Vite client variables.
+
+See the [photo checklist](frontend/src/assets/dishes/README.md) for missing images and filenames.
 
 See [Architecture](ARCHITECTURE.md) for the checkout guarantees, concurrency model and simulation limits.

@@ -86,8 +86,8 @@ export function tool<T>(token: string, name: string, args: unknown = {}) {
   return api<(T & { ok: true }) | Failure>("tools/" + name, args, token)
 }
 
-export async function stream(token: string, message: string, onEvent: (event: Event) => void) {
-  const response = await request("chat", { message }, token)
+export async function stream(token: string, message: string, onEvent: (event: Event) => void, toolCall?: unknown) {
+  const response = await request("chat", { message, tool_call: toolCall }, token)
   if (!response.body) throw new Error("No response received.")
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ""
