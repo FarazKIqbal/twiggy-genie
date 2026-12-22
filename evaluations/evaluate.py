@@ -136,7 +136,7 @@ def chat(client, headers, message, turns):
     if done is None or not "".join(chunks).strip():
         raise ValueError("incomplete reply")
     mode = done["mode"]
-    if mode in {"local", "cloudflare", "fallback", "qwen"}:
+    if mode in {"local", "cloudflare", "fallback", "groq"}:
         turn["mode"] = mode
     turn["usage"] = {k: int(v) for k, v in done["usage"].items() if k in USAGE}
     turn["dishes"] = [d["id"] if d["id"] in DISHES else "unknown" for d in done["dishes"]]

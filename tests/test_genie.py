@@ -29,7 +29,23 @@ class Chat:
         self.version = 0
 
     def say(self, message, tool_call=None):
-        return asyncio.run(genie.respond(message, self.memory, self.profile, self.tool, tool_call))
+        if tool_call is None:
+            return asyncio.run(genie.respond(message, self.memory, self.profile, self.tool))
+        import json
+        import os
+        from unittest.mock import patch
+        import httpx
+
+        async def post(client, url, headers, json):
+            assert url == "https://api.groq.com/openai/v1/chat/completions"
+            assert {t["function"]["name"] for t in json["tools"]} == {"view_cart", "search_restaurants"}
+            assert "private" not in str(json)
+            return httpx.Response(200, request=httpx.Request("POST", url), json=body)
+
+        fn = dict(tool_call, arguments=json.dumps(tool_call["arguments"])) if isinstance(tool_call, dict) else tool_call
+        body = {"choices": [{"message": {"tool_calls": [{"type": "function", "function": fn}]}}]}
+        with patch.dict(os.environ, GROQ_API_KEY="test"), patch.object(httpx.AsyncClient, "post", post):
+            return self.say(message)
 
     async def tool(self, name, args):
         self.calls.append(name)
@@ -82,7 +98,7 @@ def chat(monkeypatch):
 ])
 def test_model_search_offers_real_options_only(chat, message, query):
     reply = chat.say(message, dict(name="search_restaurants", arguments=dict(query=query)))
-    assert reply["mode"] == "qwen"
+    assert reply["mode"] == "groq"
     assert reply["dishes"] and all(query in d["name"].lower() for d in reply["dishes"])
     assert not chat.items and "add_to_cart" not in chat.calls
     chat.say(reply["actions"][0]["message"])
@@ -93,7 +109,7 @@ def test_model_search_offers_real_options_only(chat, message, query):
 def test_model_reads_server_total(chat, message):
     chat.say("add pav bhaji")
     reply = chat.say(message, dict(name="view_cart", arguments={}))
-    assert reply["mode"] == "qwen" and "₹114" in reply["text"]
+    assert reply["mode"] == "groq" and "₹114" in reply["text"]
     assert chat.calls[-1] == "view_cart"
 
 
@@ -119,6 +135,38 @@ def test_model_cannot_override_budget_or_confirm(chat):
     reply = chat.say("mere cart ka total batao", dict(name="place_order", arguments={}))
     assert not reply["order"] and "place_order" not in chat.calls
     assert not chat.say("haan")["order"]
+
+
+@pytest.mark.parametrize("error", [401, 429, 503, "timeout", "bad json", "multiple"])
+def test_groq_failure_uses_menu_without_retry(chat, monkeypatch, error):
+    import httpx
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    post = AsyncMock()
+    if error == "timeout":
+        post.side_effect = httpx.ReadTimeout("slow")
+    else:
+        post.return_value = httpx.Response(
+            error if isinstance(error, int) else 200, request=httpx.Request("POST", "https://api.groq.com"),
+            content=b"{" if error == "bad json" else b'{"choices":[{"message":{"tool_calls":[{},{}]}}]}')
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    reply = chat.say("dosa dikhao")
+    assert reply["mode"] == "fallback" and reply["dishes"][0]["name"] == "Mysore Masala Dosa"
+    assert not chat.items and post.await_count == 1
+
+
+def test_groq_skips_direct_commands_and_private_details(chat, monkeypatch):
+    import httpx
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    post = AsyncMock(side_effect=AssertionError("unexpected inference"))
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    for prompt in ["menu", "add pav bhaji", "review cart", "nahi", "haan", "cart dikhao",
+                   "remove pav bhaji", "show food for me@example.com"]:
+        assert not chat.say(prompt)["order"]
+    post.assert_not_awaited()
 
 
 @pytest.mark.parametrize("message", ["make it two", "something nice"])

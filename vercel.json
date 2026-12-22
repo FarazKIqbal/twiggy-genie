@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm --prefix frontend ci",
+  "installCommand": "npm --prefix frontend ci",
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "regions": ["sin1"],

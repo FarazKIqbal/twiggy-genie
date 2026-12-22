@@ -103,7 +103,7 @@ With the local server running, open a second PowerShell terminal at the reposito
 
 ### Recorded local evaluation
 
-The [local report](evaluations/results/eval-results.json) and [live Vercel report](evaluations/results/hosted-results.json) each cover 40 supplied cases across 13 distinct prompts. All 45 turns in each run used rule-based matching. Leave both Cloudflare variables unset to reproduce this mode.
+The [local report](evaluations/results/eval-results.json) and [live Vercel report](evaluations/results/hosted-results.json) each cover 40 supplied cases across 13 distinct prompts. All 45 turns in each run used rule-based matching. Set `GROQ_API_KEY` to an empty string and leave Cloudflare credentials unset to reproduce this mode.
 
 The hosted run averaged 835.22 ms per case and 222.22 ms per chat turn. Both runs passed the same 34 cases, with all examples passing for 9 of the 13 prompts. The following table shows the local run.
 
@@ -134,15 +134,13 @@ Maintain Python dependencies in `backend/requirements.txt`. Vercel needs a stand
 
 Build the Vite project with `npm --prefix frontend run build` and serve `frontend/dist` on Vercel. Keep the Python entry point at `api/index.py` and route `/api/*` and `/mcp` to it. Configure `DATABASE_URL` as a persistent PostgreSQL connection string, for example a Neon pooled URL with TLS. Allow the database role to create the application tables. Verify the deployed health endpoint and run `python -m scripts.check_mcp` against the deployed origin before sharing it.
 
-### Free on-device tool calling
+### Groq tool calling
 
-Choose **Enable on-device AI** below the message box to load [Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) in a browser worker. Allow about 1 GB of data and several GB of working memory. Browser caching depends on available space. WebGPU is preferred. CPU inference can take over 40 seconds. You can cancel the download or skip inference and keep using regular chat.
+Set `GROQ_API_KEY` in the repository's ignored `.env.local` for development and as a sensitive production variable in Vercel. Keep the key on Groq's Free plan. Never prefix it with `VITE_`. The browser downloads no model. The server sends eligible normalized food requests to Groq's `openai/gpt-oss-20b`. Avoid personal details in messages.
 
-Try “I feel like having pav bhaji tonight” or “mere cart ka total batao”. Open the tool history to check the latest mode. `qwen` means the server used a model tool call, `fallback` means it used menu matching after an AI attempt, and `local` is the standard controller. Only search and cart reads are available to Qwen. The app sends the message and proposed call to FastAPI for validation. No inference service, API key, credit card or paid failover is required. The model can miss slang and unfamiliar spellings.
+Try “I feel like having pav bhaji tonight” or “mere cart ka total batao”. The tool history shows `groq` when the server uses a validated tool call, `fallback` when the proposal fails or is rejected, and `local` for deterministic handling. Simple menu commands, cart changes and checkout can run locally. Groq has four seconds to respond, with no automatic retries or paid failover. The optional legacy Cloudflare hint provider is separate. Leave its credentials unset for Groq and local matching only.
 
-To exercise real weights with Node 24, run a disposable local FastAPI instance on port 8047 and run `node evaluations/qwen.mjs` from the repository root. An optional directory argument selects an existing local ONNX model. This creates test diners. The original 40-case reports measure the default controller only.
-
-The separate, optional server variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` enable legacy GPT-OSS 20B search hints. Leave them unset for free on-device operation. With these enabled, search messages can leave the application. Never put credentials in Vite client variables.
+Run `python -m pytest -q` for offline tests. For live integration checks, start FastAPI with a disposable local database on port 8047, then run `python -m evaluations.groq_chat`. This uses Groq quota and creates demo diners. The historical 40-case reports measure the local controller.
 
 See the [photo checklist](frontend/src/assets/dishes/README.md) for missing images and filenames.
 

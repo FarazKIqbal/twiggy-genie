@@ -1,6 +1,7 @@
 """Genie. Server-owned chat state is JSON persisted beside the user's cart."""
 import re
 
+from backend.groq import propose
 from backend.genie_intent import MILDER, browsing_request, normalize_request, parse, suggest_query
 
 
@@ -52,18 +53,17 @@ class Turn:
         self.profile = profile
         self.tool = tool
         self.mode = "local"
-        self.browser_model = False
         self.usage = {}
         self.filters = {k: memory[k] for k in ("diet", "exclude_allergens") if k in memory}
         self.limit = memory.get("limit")
 
     def reply(self, text, dishes=None, actions=None, order=None):
-        if self.mode == "fallback" and not self.browser_model:
-            text += " AI search is offline. I used local menu matching."
+        if self.mode == "fallback":
+            text += " I used local menu matching for this request."
         return dict(text=text, dishes=dishes or [], actions=actions or [], order=order,
                     usage=self.usage, mode=self.mode)
 
-    async def run(self, message, tool_call=None):
+    async def run(self, message):
         text = " ".join(message.lower().strip(" .!,\n").split())
         self.hinglish = bool(re.search(r"\b(ek|kar|hai|haan|nahi|kuch|chahiye|kya|mujhe|batao)\b", text))
         pending = self.memory.pop("pending", {})
@@ -149,28 +149,30 @@ class Turn:
 
         text = normalize_request(text)
         request = browsing_request(text)
-        # Browser inference is untrusted. Never turn a proposed action into a
+        # Model output is untrusted. Never turn a proposed action into a
         # command, or pass arbitrary tool names or filters through to MCP.
         hint = None
-        self.browser_model = tool_call is not None
-        if self.browser_model:
+        tool_call, self.usage = await propose(text)
+        if tool_call is not None:
             self.mode = "fallback"
             if isinstance(tool_call, dict) and tool_call.keys() == {"name", "arguments"}:
                 arguments = tool_call["arguments"]
                 if (tool_call["name"] == "view_cart" and arguments == {}
                         and re.search(r"\b(cart|basket|total)\b", text)
                         and not re.search(r"\b(add|remove|delete|hatao)\b", text)):
-                    self.mode = "qwen"
+                    self.mode = "groq"
                     # view_cart already ran for this turn.
-                    contents = summary(self.cart) or "Your cart is empty"
-                    return self.reply(f"{contents}. Total ₹{self.cart['total']}.",
-                                      actions=[REVIEW] if self.cart["items"] else [action("Menu")])
+                    return self.cart_total()
                 if (tool_call["name"] == "search_restaurants" and isinstance(arguments, dict)
                         and arguments.keys() == {"query"} and isinstance(arguments["query"], str)
-                        and re.fullmatch(r"[a-zA-Z][a-zA-Z -]{0,49}", arguments["query"])):
+                        and re.fullmatch(r"(?:[a-zA-Z][a-zA-Z -]{0,49})?", arguments["query"])):
                     candidate = arguments["query"].strip().lower()
-                    if re.search(rf"\b{re.escape(candidate)}s?\b", text):
+                    if not candidate or re.search(rf"\b{re.escape(candidate)}s?\b", text):
                         hint = candidate
+                        self.mode = "local"
+        if phrase in {"what's in my basket", "how much is in my basket", "mere cart ka total batao",
+                      "cart ka total batao", "what's my cart total"}:
+            return self.cart_total()
         if request is not None:
             query, count, filters, restaurant = parse(request, self.memory, self.profile["city"])
             self.limit = self.memory.get("limit")
@@ -212,6 +214,11 @@ class Turn:
 
         return await self.find(text, query, count or 1, restaurant, hint)
 
+    def cart_total(self):
+        contents = summary(self.cart) or "Your cart is empty"
+        return self.reply(f"{contents}. Total ₹{self.cart['total']}.",
+                          actions=[REVIEW] if self.cart["items"] else [action("Menu")])
+
     async def browse(self, query, restaurant, filters, offset=0, count=1, cheap=False, hint=None):
         if not 1 <= count <= 99:
             return self.reply("How many portions would you like? Choose 1 to 99.")
@@ -219,7 +226,7 @@ class Turn:
         if self.limit is not None:
             cap = min(cap, self.limit)
         if hint == query and not restaurant:
-            self.mode = "qwen"
+            self.mode = "groq"
             query = hint
         result = await self.tool("search_restaurants", dict(
             filters, query=restaurant or query, max_price=cap//count, time_aware=not query, limit=50))
@@ -227,7 +234,7 @@ class Turn:
             return self.reply(result["message"])
         dishes = matches(result, query, restaurant)
         if not dishes and hint and hint != query and query and not restaurant:
-            self.mode = "qwen"
+            self.mode = "groq"
             alternative = await self.browse(hint, "", filters, count=count, cheap=cheap)
             if alternative["dishes"]:
                 alternative["text"] = "I couldn’t match that exactly. " + alternative["text"]
@@ -287,7 +294,7 @@ class Turn:
                 return self.reply(f"I can’t add {query} because of your {ingredient} allergy. "
                                   "Would you like another dish?")
         hint = model_hint
-        if self.mode == "local":
+        if self.mode == "local" and model_hint is None:
             hint, self.mode, self.usage = await suggest_query(text)
         args = dict(self.filters, query=restaurant or query, limit=50, time_aware=not query)
         available = self.cart["budget"]
@@ -309,7 +316,7 @@ class Turn:
             # An inferred substitution can only be offered for explicit selection.
             if available >= count:
                 if model_hint:
-                    self.mode = "qwen"
+                    self.mode = "groq"
                 alt = await self.tool("search_restaurants", dict(args, query=hint, max_price=available//count))
                 choices = matches(alt, hint, "")[:3] if model_hint else alt.get("dishes", [])[:3]
                 if choices:
@@ -448,5 +455,5 @@ class Turn:
                           actions=[action("Track order")], order=order)
 
 
-async def respond(message: str, memory: dict, profile: dict, tool, tool_call=None) -> dict:
-    return await Turn(memory, profile, tool).run(message, tool_call)
+async def respond(message: str, memory: dict, profile: dict, tool) -> dict:
+    return await Turn(memory, profile, tool).run(message)
