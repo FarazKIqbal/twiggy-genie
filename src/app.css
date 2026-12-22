@@ -1,0 +1,389 @@
+:root {
+  --dark: #104934;
+  --ink: #143327;
+  --wash: #eef5ee;
+  --radius: 18px;
+  --button: 12px;
+  --ground: white;
+  --muted: #5d665f;
+  --paper: white;
+  --rule: #e0e5e0;
+  --positive: #147045;
+  --soft: #e3f5e9;
+  --contrast: white;
+  --hot: #b53c18;
+  --pop: #217951;
+}
+body {
+  overflow-wrap: anywhere;
+}
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+}
+footer {
+  margin-top: 8px;
+}
+button:disabled {
+  transform: none;
+}
+.square {
+  height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.stamp {
+  background: var(--soft);
+  padding: 6px 10px;
+  border-radius: 24px;
+}
+.deskcart {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.delivery button {
+  max-width: 60%;
+  text-align: right;
+  font-weight: 650;
+}
+.turn + .turn {
+  margin-top: 24px;
+}
+.turn + .actions {
+  margin-top: 16px;
+}
+.reply p {
+  white-space: pre-wrap;
+}
+.compact {
+  grid-template-columns: 1fr;
+}
+.ideas {
+  margin: 22px 0 18px 40px;
+}
+.ideas button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  border-radius: 18px;
+  overflow: hidden;
+  gap: 0;
+  text-align: left;
+  border: 1px solid var(--rule);
+}
+.ideas button .between {
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.35;
+  padding: 15px;
+  font-weight: 630;
+  letter-spacing: -0.02em;
+}
+.ideas .pic,
+.ideas .placeholder {
+  aspect-ratio: 1.6;
+}
+.ideas button:hover {
+  border-color: var(--pop);
+}
+.ideas button svg {
+  color: var(--positive);
+}
+.placeholder {
+  background: var(--wash);
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.cartFood .placeholder {
+  background: white;
+  border-radius: 10px;
+  height: 56px;
+}
+.intro .mark {
+  width: 30px;
+  height: 30px;
+}
+.intro p,
+.empty {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 16px 0 22px;
+}
+.intro .total {
+  margin: 18px 0 14px;
+}
+.dock {
+  display: none;
+}
+.account label,
+.account legend {
+  font-weight: 550;
+}
+.account > label,
+.account .deck,
+.account fieldset {
+  margin-top: 13px;
+  display: block;
+}
+.account .deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.account input:not([type="checkbox"]),
+.account select {
+  background: white;
+  padding: 9px 10px;
+  border: 1px solid #ccd8cf;
+  border-radius: 9px;
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+}
+.account fieldset {
+  border: none;
+  padding: 0;
+}
+.account legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.account fieldset label,
+.account .line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 11px;
+  font-weight: 400;
+  text-transform: capitalize;
+}
+.account input[type="checkbox"] {
+  accent-color: var(--pop);
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.account small {
+  display: block;
+  margin-top: 10px;
+}
+[role="alert"] {
+  margin: 15px 0;
+}
+dialog {
+  overflow-y: auto;
+}
+details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  background: var(--wash);
+  padding: 10px;
+  border-radius: 9px;
+  max-height: 45dvh;
+  overflow: auto;
+}
+@media (max-width: 1020px) {
+  .layout {
+    gap: 22px;
+  }
+  .dish,
+  .actions,
+  .explain,
+  .ideas {
+    margin-left: 0;
+  }
+  .desc {
+    padding: 15px;
+  }
+  .cart {
+    padding: 18px;
+  }
+}
+@media (max-width: 880px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .dish {
+    grid-template-columns: 1fr;
+  }
+  .art {
+    min-height: 140px;
+  }
+  .ideas {
+    gap: 10px;
+  }
+  .ideas button .between {
+    padding: 11px;
+    font-size: 14px;
+  }
+  .ideas .pic,
+  .ideas .placeholder {
+    aspect-ratio: 1.2;
+  }
+}
+@media (max-width: 730px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  header .wrap {
+    height: 62px;
+  }
+  .word {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .word .mark {
+    width: 32px;
+  }
+  .location {
+    font-size: 12px;
+  }
+  .location svg {
+    width: 15px;
+  }
+  .wide,
+  .deskcart {
+    display: none;
+  }
+  header .join {
+    gap: 9px;
+  }
+  .profile {
+    width: 31px;
+    height: 31px;
+    font-size: 13px;
+  }
+  main {
+    padding: 20px 0 10px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  .chatHead {
+    margin-bottom: 16px;
+  }
+  .you {
+    font-size: 14px;
+    margin-bottom: 16px;
+    max-width: 94%;
+    padding: 10px 14px;
+  }
+  .reply {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .dish:not(.compact) {
+    margin: 14px 0;
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .desc {
+    padding: 13px;
+    gap: 6px;
+  }
+  .desc h2 {
+    font-size: 17px;
+  }
+  .meta,
+  .desc small {
+    font-size: 12px;
+  }
+  .tags {
+    gap: 8px;
+  }
+  .tag,
+  .rating,
+  .veg {
+    font-size: 12px;
+  }
+  .trace {
+    font-size: 12px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .composer {
+    margin-top: 16px;
+    padding: 7px 8px 7px 14px;
+  }
+  .composer input {
+    font-size: 16px;
+  }
+  .money {
+    font-size: 19px;
+  }
+  .dock {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: white;
+    padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
+    border-top: 1px solid var(--rule);
+    justify-content: space-between;
+  }
+  .dock .solid {
+    min-width: 43%;
+  }
+  footer {
+    padding: 10px 0 13px;
+  }
+  .assurance {
+    margin-top: 8px;
+  }
+  section {
+    scroll-margin-bottom: 74px;
+  }
+  section > div:last-child {
+    scroll-margin-bottom: 74px;
+  }
+}
+@media (max-width: 395px) {
+  .word {
+    font-size: 16px;
+  }
+  .word .mark {
+    width: 24px;
+  }
+  .location {
+    gap: 3px;
+  }
+  .chatHead .trace svg:last-child,
+  .ideas button svg {
+    display: none;
+  }
+  header .quiet,
+  header .ghost {
+    padding-inline: 6px;
+  }
+  .stamp {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .stamp svg {
+    display: none;
+  }
+  dialog {
+    padding: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
