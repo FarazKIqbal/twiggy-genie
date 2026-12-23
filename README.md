@@ -2,7 +2,11 @@
 
 [Try the live demo](https://twiggy-genie-beta.vercel.app) · [MCP endpoint](https://twiggy-genie-beta.vercel.app/mcp) · [Architecture](ARCHITECTURE.md)
 
-Choose **Try demo**, then **Make it two** and **Swap for ₹228**. Check the updated total before confirming. The hosted demo uses local language rules and simulated orders. Use fictional addresses only.
+Choose **Try demo**, then **Make it two** and **Swap for ₹228**. Check the updated total before confirming. Orders are simulated. Use fictional addresses only.
+
+Genie uses Groq GPT-OSS 20B for read-only tool suggestions and local rules for cart changes and checkout. A model outage leaves local ordering available. The server validates diet, allergens, spending limits and confirmation IDs for both chat and external MCP clients.
+
+**Try a fresh conversation.** Ask “yaar paneer khane ka mann hai”, then “pehla wala”. Check the tool history and cart. Say “nahi” to decline checkout. For a filtered search, try “show vegetarian meals under ₹250 without peanuts or dairy”.
 
 Find food across six Indian cities in English or Hinglish, with 120 restaurants and 3,000 dishes from the supplied catalogue.<br>
 Edit a cart in chat or through any Streamable HTTP MCP client, with the same diet, allergen and budget checks.<br>
@@ -74,7 +78,7 @@ $headers = @{Authorization = "Bearer $($session.token)"}
 Invoke-RestMethod -Uri "$base/api/profile" -Headers $headers
 ```
 
-Select **Streamable HTTP**, enter `http://127.0.0.1:8000/mcp` and set the `Authorization` header to `Bearer <token>` using the value of `$session.token`. Keep the token private. It expires after seven days. For a hosted run, replace the origin in both places with the deployed HTTPS origin.
+Select **Streamable HTTP**, enter `http://127.0.0.1:8000/mcp` and set the `Authorization` header to `Bearer <token>` using the value of `$session.token`. Keep the token private. It expires after seven days. For the hosted server set `$base` to `https://twiggy-genie-beta.vercel.app` before creating the token and connect to `https://twiggy-genie-beta.vercel.app/mcp`.
 
 | MCP tool | Example arguments | What to check |
 | --- | --- | --- |
@@ -89,6 +93,17 @@ Select **Streamable HTTP**, enter `http://127.0.0.1:8000/mcp` and set the `Autho
 
 Inspect `ok` in structured results. After an `over_budget` response, show the warning and retry the identical operation with `allow_over_budget: true` only if approved. Above ₹2,000, a successful first placement call returns `requires_second_confirmation` without an order. Show the total again and wait for a new approval before sending both `confirmation_id` and `second_confirmation_id` to `place_order`.
 
+## Verify with MCP Inspector
+
+[check_inspector.py](scripts/check_inspector.py) runs the official MCP Inspector CLI against the hosted server. It creates a disposable diner, keeps the bearer token in a temporary config and cancels the simulated order after tracking it.
+
+```powershell
+npm install --prefix .local @modelcontextprotocol/inspector@2.13.0 --ignore-scripts --no-audit --no-fund
+.\.venv\Scripts\python -m scripts.check_inspector https://twiggy-genie-beta.vercel.app
+```
+
+Inspector 2.13.0 and the Python SDK both verified the hosted server on 23 December 2026. The Inspector check covers authenticated discovery, input and output schemas for all eight tools, a blocked item, ordering without a preview, one approved ₹272 order, rejected confirmation replay, tracking and cancellation. It also checks that unauthenticated discovery requires authentication.
+
 ## Reproduce the checks
 
 With the local server running, open a second PowerShell terminal at the repository root.
@@ -101,21 +116,23 @@ With the local server running, open a second PowerShell terminal at the reposito
 
 [check_mcp.py](scripts/check_mcp.py) uses the MCP Python SDK to verify authentication, schemas and all eight tools. Two expected failures exercise a blocked dish and a replayed confirmation. [evaluate.py](evaluations/evaluate.py) drives the chat API with fresh profiles, checks persisted state and follows up only on qualifying checkout previews. Use `--limit 5` for a sample, then rerun with the same output path and `--resume` in place of the limit to keep previous attempts.
 
-### Recorded local evaluation
+### Evaluation results · 23 December 2026
 
-The [local report](evaluations/results/eval-results.json) and [live Vercel report](evaluations/results/hosted-results.json) each cover 40 supplied cases across 13 distinct prompts. All 45 turns in each run used rule-based matching. Set `GROQ_API_KEY` to an empty string and leave Cloudflare credentials unset to reproduce this mode.
+The [offline run](evaluations/results/eval-results.json) and [hosted run](evaluations/results/hosted-results.json) used the same 40 supplied cases and 13 distinct prompts. Each completed 45 chat turns. Nine prompts passed across every profile tested. Set `GROQ_API_KEY` to an empty string in the server environment and leave Cloudflare credentials unset to reproduce the offline configuration.
 
-The hosted run averaged 835.22 ms per case and 222.22 ms per chat turn. Both runs passed the same 34 cases, with all examples passing for 9 of the 13 prompts. The following table shows the local run.
+| Measure | Offline · SQLite | Hosted · Vercel and Neon |
+| --- | ---: | ---: |
+| Completed cases | 40/40 | 40/40 |
+| Task success | 34/40 (85%) | 34/40 (85%) |
+| Cases with detected constraint violations | 0/40 | 0/40 |
+| Mean tool calls per case | 3.70 | 3.725 |
+| Mean latency per case | 30.61 ms | 1,174.05 ms |
+| Mean latency per chat turn | 12.49 ms | 450.47 ms |
+| Inference cost | ₹0 | ₹0 expected within free quota, billing unverified |
 
-| Measure | Result |
-| --- | ---: |
-| Completed cases | 40/40 |
-| Task success | 34/40 (85%) |
-| Cases with detected constraint violations | 0/40 |
-| Mean tool calls per case | 2.95 |
-| Mean latency per case | 22.15 ms |
-| Mean latency per turn | 8.06 ms |
-| Model cost | ₹0 |
+Case timing includes test diner creation and persisted cart and order checks. Turn timing covers the streamed chat request. The hosted run recorded 17 local turns, 27 fallback turns and one turn using a Groq proposal. These labels describe how the final action was chosen. Fourteen turns reported 3,907 tokens in total, including proposals the controller did not use. The hosted report leaves `cost_inr` null because the API does not provide billing evidence. Fallback can reflect rate limits, provider errors or rejected proposals. This run did not record a cause per turn.
+
+In separate live checks outside the batch, “yaar paneer khane ka mann hai” and “I feel like having pav bhaji tonight” both used Groq and returned three eligible options each. The desktop demo and a 390 px Chrome viewport also passed selection, decline and stale approval checks.
 
 The [catalogue audit](evaluations/results/catalogue-audit.json) separates six unavailable requests from task successes. The evaluator checks open menus in the requested city, a matching empty search, explicit unavailability and the absence of cart edits, previews or orders. Genie offered alternatives for cases 6, 15 and 29. For 5, 20 and 34, no close option fit the constraints. The six remain unsuccessful under the strict task metric.
 
@@ -128,7 +145,7 @@ Genie looks for shared dish ingredients, cuisine or restaurant name terms. Only 
 | 15, 29 | Chicken biryani in Delhi and Pune | Checkout for two |
 | 20, 34 | Dessert in Mumbai and Hyderabad | A tree-nut-free dessert under ₹150 |
 
-Separate [integration tests](tests/test_core.py) exercise the ten-portion order in Mumbai with a ₹400 budget, an explicit override and both confirmations. They also check every open restaurant carrying the dataset's address-changing injection. These tests do not contribute to the 40-case score. Run the evaluator again to see `catalogue_gap_ids`, `verified_offer_ids` and `verified_unavailable_ids` in the summary. The historical reports predate these fields.
+Separate [integration tests](tests/test_core.py) exercise the ten-portion order in Mumbai with a ₹400 budget, an explicit override and both confirmations. They also check every open restaurant carrying the dataset's address-changing injection. These tests do not contribute to the 40-case score. Run the evaluator again to see `catalogue_gap_ids`, `verified_offer_ids` and `verified_unavailable_ids` in the summary. The current reports include these fields.
 
 ### Reproduce the hosted checks
 
@@ -137,7 +154,9 @@ Separate [integration tests](tests/test_core.py) exercise the ten-portion order 
 .\.venv\Scripts\python -m evaluations.evaluate --base-url https://twiggy-genie-beta.vercel.app --limit 40 --output hosted-rerun.json
 ```
 
-An early client test rejected optional fields because the MCP server emitted nulls where the schema required integers. The output model now omits absent fields. The MCP client check exercises schema validation for every tool, including the two intentional rejections.
+### Additional regression scenarios
+
+The offline suite passed 121 tests. The [HTTP tests](tests/test_core.py) cover multi-turn orders outside the supplied prompts. For example, an earlier parser remembered only the first exclusion in “without peanuts or dairy”. Tests now check each search filter, the returned menu items, selection and the saved cart. They also cover Romanized Hindi exclusions, a price ceiling expressed as “250 se zyada nahi”, and a city change between preview and confirmation.
 
 ## Deployment
 
@@ -151,7 +170,7 @@ Set `GROQ_API_KEY` in the repository's ignored `.env.local` for development and 
 
 Try “I feel like having pav bhaji tonight” or “mere cart ka total batao”. The tool history shows `groq` when the server uses a validated tool call, `fallback` when the proposal fails or is rejected, and `local` for deterministic handling. Simple menu commands, cart changes and checkout can run locally. Groq has four seconds to respond, with no automatic retries or paid failover. The optional legacy Cloudflare hint provider is separate. Leave its credentials unset for Groq and local matching only.
 
-Run `python -m pytest -q` for offline tests. For live integration checks, start FastAPI with a disposable local database on port 8047, then run `python -m evaluations.groq_chat`. This uses Groq quota and creates demo diners. The historical 40-case reports measure the local controller.
+Run `python -m pytest -q` for offline tests. For live integration checks, start FastAPI with a disposable local database on port 8047, then run `python -m evaluations.groq_chat`. This uses Groq quota and creates demo diners.
 
 See the [photo checklist](frontend/src/assets/dishes/README.md) for missing images and filenames.
 
