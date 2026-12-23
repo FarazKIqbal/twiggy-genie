@@ -10,14 +10,15 @@ NUMBERS = "zero one two three four five six seven eight nine ten".split()
 BUDGET = r"\b(?:under|below|within|less than|up to|at most|max(?:imum)?|budget(?: of| is| to)?)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b"
 ETA = r"\b(\d+)\s*(?:min(?:ute)?s?)\b"
 RATING = r"\b(?:rating(?: of| above)?|rated|stars?)\s*(\d(?:\.\d)?)\b|\b(\d(?:\.\d)?)\s*\+?\s*stars?\b"
-ALLERGY = (r"\b(?:(?:no|without|allergic to|avoid)\s+"
-           r"(peanuts?|eggs?|shellfish|soy|gluten|dairy|tree[ _-]nuts?|milk)"
-           r"|(peanut|egg|shellfish|soy|gluten|dairy|tree[ _-]nut|milk)[ -]free)\b")
+INGREDIENT = r"(?:peanuts?|eggs?|shellfish|soya?|gluten|dairy|tree[ _-]nuts?|nuts?|milk)"
+ALLERGY = (rf"\b(?:(?:no|without|allergic to|avoid|bina)\s+"
+           rf"({INGREDIENT}(?:\s*(?:,\s*(?:(?:and|or)\s+)?|\b(?:and|or|aur|ya)\s+|&\s*){INGREDIENT})*)"
+           rf"|({INGREDIENT})[ -]free)\b")
 FILLER = set("""
     a an the please me my i am i'm want need order add find get have like pick choose
     for office some something whatever they recommend anything show list options suggest
     to cart food dish dishes with arrives in delivered delivery that within under minutes
-    lunch breakfast dinner snack meal tonight today now light spicy hot can could you
+    lunch breakfast dinner snack meal meals tonight today now light spicy hot can could you
     nice good best tasty delicious and of from it bring us looking vegetarian veg jain
     eggetarian nonveg is on should eat what how about try budget same keep this
     make just instead change set quantity only yes but actually remove delete more
@@ -58,6 +59,10 @@ def browsing_request(text):
 def normalize_request(text):
     """Normalize amounts and exclusions only after handling explicit approvals."""
     text = re.sub(r"\b(?:moongfali|mungfali)\b", "peanut", text)
+    text = re.sub(r"\b(?:doodh|dudh)\b", "milk", text)
+    text = re.sub(r"\b(?:show|list) (?:me )?all\b", "show", text)
+    text = re.sub(r"₹?\s*(\d+)\s*(?:rupaye|rs)?\s+se (?:zyada|jyada) (?:nahi|nhi|nahin)\b",
+                  r" under \1", text)
     text = re.sub(r"\b(peanuts?|eggs?|soy|dairy|gluten|milk|shellfish) "
                   r"(?:mat (?:dalna|daalna|dalo)|nahi chahiye|se allergy hai)\b", r"without \1", text)
     text = re.sub(r"\b(?:for|in)\s+(?:₹|rs\.?\s*)?(\d+)\s*(?:rupees|rs|rupaye)\b", r"under \1", text)
@@ -92,11 +97,13 @@ def parse(message, memory, city):
     if "diet" in memory:
         args["diet"] = memory["diet"]
     for match in re.finditer(ALLERGY, text):
-        ingredient = re.sub("[ -]", "_", (match[1] or match[2]).rstrip("s"))
         excluded = memory.setdefault("exclude_allergens", [])
-        ingredient = "dairy" if ingredient == "milk" else ingredient
-        if ingredient not in excluded:
-            excluded.append(ingredient)
+        for raw in re.findall(INGREDIENT, match[1] or match[2]):
+            ingredient = re.sub("[ -]", "_", raw.rstrip("s"))
+            ingredient = {"milk": "dairy", "soya": "soy"}.get(ingredient, ingredient)
+            for key in (["tree_nut", "peanut"] if ingredient == "nut" else [ingredient]):
+                if key not in excluded:
+                    excluded.append(key)
     if "exclude_allergens" in memory:
         args["exclude_allergens"] = memory["exclude_allergens"]
     text = re.sub(ALLERGY, "", text).replace(city.lower(), "")

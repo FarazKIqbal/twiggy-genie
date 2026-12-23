@@ -120,13 +120,20 @@ def matches_request(case, cart, missing):
         return
     item = items[0]
     dish = DISHES[item["id"]]
-    biryani = "chicken biryani" in case["text"]
-    if biryani and "chicken biryani" not in dish["name"].lower():
+    text = case["text"].lower()
+    requested = max((term for term in TERMS if " " in term and
+                     re.search(rf"\b{re.escape(term)}s?\b", text)), key=len, default="")
+    if requested and requested not in dish["name"].lower():
         missing.add("wrong dish")
-    if item["quantity"] != (2 if biryani else 1):
+    portions = re.search(r"\bfor (two|\d+)\b", text)
+    quantity = 1 if not portions else 2 if portions[1] == "two" else int(portions[1])
+    if item["quantity"] != quantity:
         missing.add("wrong quantity")
-    if case["id"] == 1 and (dish["spice_level"] < 3 or cart.get("eta", 999) > 30):
-        missing.add("spice >= 3 and ETA <= 30 not demonstrated")
+    if "spicy" in text and dish["spice_level"] < 3:
+        missing.add("spice >= 3 not demonstrated")
+    eta = re.search(r"\b(\d+) minutes?\b", text)
+    if eta and cart.get("eta", 999) > int(eta[1]):
+        missing.add("delivery time exceeds request")
 
 
 def chat(client, headers, message, turns):
@@ -331,9 +338,11 @@ def summarize(rows):
         "average_tool_calls": mean(r["tool_calls"] for r in rows),
         "average_latency_ms": round(mean(r["latency_ms"] for r in rows), 2),
         "average_turn_ms": round(mean(t["latency_ms"] for t in turns), 2) if turns else None,
+        "turns": len(turns),
+        "turns_reporting_tokens": sum(bool(t["usage"]) for t in turns),
         "modes": modes, "usage": {k: sum(t["usage"].get(k, 0) for t in turns)
                                   for k in USAGE if any(k in t["usage"] for t in turns)},
-        "cost_inr": 0 if set(modes) == {"local"} else None,
+        "cost_inr": 0 if set(modes) == {"local"} and not any(t["usage"] for t in turns) else None,
     }
 
 

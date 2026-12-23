@@ -151,6 +151,60 @@ def chat_result(client, headers, message):
     return events[-1], [event for event in events if event["type"] == "tool"]
 
 
+@pytest.mark.parametrize("message,cap,excluded", [
+    ("show vegetarian meals under ₹250 without peanuts or dairy", 250, {"peanut", "dairy"}),
+    ("₹250 ke andar bina doodh ke kuch veg dikhao", 250, {"dairy"}),
+    ("kuch teekha dikhao, bina moongfali ke", 500, {"peanut"}),
+    ("show me all the cheap dishes without nuts", 500, {"peanut", "tree_nut"}),
+    ("menu dikhao bina egg aur soya ke", 500, {"egg", "soy"}),
+    ("show me dinner without milk, peanuts, and eggs", 500, {"dairy", "peanut", "egg"}),
+    ("dosa dikhao, 250 se zyada nahi", 250, set()),
+    ("mujhe 200 rupaye tak ka nashta dikhao", 200, set()),
+])
+def test_unseen_bilingual_filters_through_selection(client, message, cap, excluded):
+    headers = user(client, diet="nonveg", allergens=[])
+    offer, tools = chat_result(client, headers, message)
+    assert not offer["cart"]["items"] and offer["dishes"]
+    searches = [t["args"] for t in tools if t["name"] == "search_restaurants"]
+    assert searches and all(set(a.get("exclude_allergens", [])) == excluded for a in searches)
+    for dish in offer["dishes"]:
+        assert dish["price"] <= cap and excluded.isdisjoint(dish["allergens"])
+        if "veg" in message:
+            assert dish["veg_type"] == "veg"
+        if "teekha" in message:
+            assert dish["spice_level"] >= 3
+    selected, _ = chat_result(client, headers, "pehla wala")
+    assert not selected["order"] and selected["cart"]["total"] <= cap
+    saved = invoke(client, headers, "view_cart")["cart"]
+    assert saved["items"][0]["id"] == offer["dishes"][0]["id"]
+    assert not chat_result(client, headers, "nahi")[0]["order"]
+    assert not chat_result(client, headers, "yes")[0]["order"]
+    assert not client.get("/api/orders", headers=headers).json()["orders"]
+
+
+def test_unseen_allergy_list_survives_a_followup(client):
+    headers = user(client, diet="nonveg", allergens=[])
+    reply, _ = chat_result(client, headers, "I am allergic to peanuts and milk")
+    assert not reply["cart"]["items"]
+    dishes, tools = chat_result(client, headers, "show me something under 300 in 35 minutes")
+    assert dishes["dishes"]
+    assert any(set(t["args"].get("exclude_allergens", [])) == {"peanut", "dairy"} for t in tools)
+    assert all(d["eta"] <= 35 and d["price"] <= 300 and
+               not {"peanut", "dairy"}.intersection(d["allergens"]) for d in dishes["dishes"])
+
+
+def test_profile_change_invalidates_both_chat_and_mcp_preview(client):
+    headers = user(client, allergens=[])
+    reply, _ = chat_result(client, headers, "add one Mysore Masala Dosa")
+    assert reply["cart"]["items"]
+    cid = invoke(client, headers, "preview_order")["confirmation_id"]
+    client.patch("/api/profile", headers=headers, json={"city": "Pune"}).raise_for_status()
+    assert not invoke(client, headers, "place_order", confirmation_id=cid)["ok"]
+    reply, _ = chat_result(client, headers, "haan ji")
+    assert not reply["order"] and not reply["cart"]["items"]
+    assert not client.get("/api/orders", headers=headers).json()["orders"]
+
+
 @pytest.mark.parametrize("selection", ["first", "pehla wala", "button"])
 def test_related_dishes_require_selection_before_preview(client, selection):
     headers = user(client, city="Delhi", diet="nonveg", budget=500, allergens=["peanut"])
