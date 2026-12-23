@@ -36,7 +36,11 @@ ETA adds preparation time to great-circle travel at 24 km/h, rounded up to whole
 
 [genie_intent.py](backend/genie_intent.py) extracts quantities, prices, dietary constraints and English or Hinglish food terms. [genie.py](backend/genie.py) uses conversation state to interpret edits. An ambiguous “make it two” needs a dish before a write. A clear edit changes the preview and requires fresh approval.
 
-FastAPI sends eligible normalized requests to Groq GPT-OSS 20B with two read-only function schemas. The browser can only supply the message. Groq can propose one search_restaurants or view_cart call within a four-second deadline. The server treats the call as untrusted. A cart read uses the current turn's authenticated snapshot. A search phrase must occur in the message, and the server derives quantities, limits, dietary exclusions and restaurant constraints separately. When exact matching fails, an inferred alternative requires explicit selection. Tool output is rendered from catalog and cart data. Model text never authorizes writes. Unsupported calls, timeouts and skipped inference leave the local controller available.
+FastAPI first parses the request using temporary memory. Known menu phrases, filter-only searches, direct commands and quantity changes can stay local. A match in the vocabulary only identifies a search phrase. Authenticated tools still determine whether the dish can be ordered in this city.
+
+For unresolved requests, Groq GPT-OSS 20B can propose one read-only `search_restaurants` or `view_cart` call within four seconds. A cart read uses the current turn's authenticated snapshot. A nonempty search phrase must occur in the message. The server derives quantities, limits, dietary exclusions and restaurant constraints separately. When exact matching fails, an inferred alternative requires explicit selection. Model text never authorizes writes.
+
+HTTP 429 starts a short cooldown on that server instance. The client uses a numeric Retry-After value bounded to 1–60 seconds, defaulting to six seconds. During cooldown, eligible turns use local matching and still count as fallback. Independent Vercel instances do not share this timer. The final chat event records a fixed `groq_status` label without provider response bodies, keys or user identifiers.
 
 Separately configured Cloudflare hints can receive search utterances on the legacy path. Neither model receives tool credentials, profile documents or restaurant descriptions.
 

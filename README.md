@@ -125,14 +125,24 @@ The [offline run](evaluations/results/eval-results.json) and [hosted run](evalua
 | Completed cases | 40/40 | 40/40 |
 | Task success | 34/40 (85%) | 34/40 (85%) |
 | Cases with detected constraint violations | 0/40 | 0/40 |
-| Mean tool calls per case | 3.70 | 3.725 |
-| Mean latency per case | 30.61 ms | 1,174.05 ms |
-| Mean latency per chat turn | 12.49 ms | 450.47 ms |
-| Inference cost | ₹0 | ₹0 expected within free quota, billing unverified |
+| Mean tool calls per case | 3.70 | 3.70 |
+| Mean latency per case | 28.47 ms | 1,036.25 ms |
+| Mean latency per chat turn | 11.52 ms | 252.24 ms |
+| Inference cost | ₹0 | ₹0 |
 
-Case timing includes test diner creation and persisted cart and order checks. Turn timing covers the streamed chat request. The hosted run recorded 17 local turns, 27 fallback turns and one turn using a Groq proposal. These labels describe how the final action was chosen. Fourteen turns reported 3,907 tokens in total, including proposals the controller did not use. The hosted report leaves `cost_inr` null because the API does not provide billing evidence. Fallback can reflect rate limits, provider errors or rejected proposals. This run did not record a cause per turn.
+Case timing includes test diner creation and persisted cart and order checks. Turn timing covers the streamed chat request. Both runs handled all 45 turns locally. The supplied prompts use known dishes, structured filters and commands the local parser understands. Neither run exercised Groq.
 
-In separate live checks outside the batch, “yaar paneer khane ka mann hai” and “I feel like having pav bhaji tonight” both used Groq and returned three eligible options each. The desktop demo and a 390 px Chrome viewport also passed selection, decline and stale approval checks.
+### Model routing and fallback
+
+In the previous hosted run (commit `57a3b22`), 27 of 45 turns fell back. Four of those reported tokens and 23 did not. Vercel logs showed HTTP 429 responses during the same period, but there was no per-turn error code. The controller now checks its vocabulary and parsed filters before requesting a tool proposal. On the same inputs, fallback fell to zero and mean hosted chat latency dropped from 450.47 ms to 252.24 ms. A single run does not guarantee those timings for other traffic.
+
+The separate [live English and Hinglish check](evaluations/results/hosted-groq-chat.json) exercised 16 turns. Four real Groq calls succeeded, with a median of 883 ms for those chat turns. Twelve turns used local handling. No turn required fallback. The script checks the dishes, selected items, cart totals, declined checkout and stale approvals. Run the same check against the demo.
+
+```powershell
+.\.venv\Scripts\python -m evaluations.groq_chat --base-url https://twiggy-genie-beta.vercel.app --output bilingual.json
+```
+
+The evaluator records `groq_status` independently of reply mode. A skipped call is local handling. A rate limit or a turn served during cooldown counts as fallback. A cooldown turn consumes no additional request. The tool history shows fallback reasons when available.
 
 The [catalogue audit](evaluations/results/catalogue-audit.json) separates six unavailable requests from task successes. The evaluator checks open menus in the requested city, a matching empty search, explicit unavailability and the absence of cart edits, previews or orders. Genie offered alternatives for cases 6, 15 and 29. For 5, 20 and 34, no close option fit the constraints. The six remain unsuccessful under the strict task metric.
 
@@ -156,7 +166,7 @@ Separate [integration tests](tests/test_core.py) exercise the ten-portion order 
 
 ### Additional regression scenarios
 
-The offline suite passed 121 tests. The [HTTP tests](tests/test_core.py) cover multi-turn orders outside the supplied prompts. For example, an earlier parser remembered only the first exclusion in “without peanuts or dairy”. Tests now check each search filter, the returned menu items, selection and the saved cart. They also cover Romanized Hindi exclusions, a price ceiling expressed as “250 se zyada nahi”, and a city change between preview and confirmation.
+The offline suite passed 132 tests. The [HTTP tests](tests/test_core.py) cover multi-turn orders outside the supplied prompts. For example, an earlier parser remembered only the first exclusion in “without peanuts or dairy”. Tests now check each search filter, the returned menu items, selection and the saved cart. They also cover Romanized Hindi exclusions, a price ceiling expressed as “250 se zyada nahi”, and a city change between preview and confirmation.
 
 ## Deployment
 

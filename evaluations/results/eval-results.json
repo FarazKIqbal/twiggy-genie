@@ -1,6 +1,6 @@
 {
   "base_url": "http://127.0.0.1:8047",
-  "started_at": "2026-12-23T06:34:27.701154+00:00",
+  "started_at": "2026-12-23T06:46:28.788351+00:00",
   "cases": [
     {
       "id": 1,
@@ -27,7 +27,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 108.59,
+      "latency_ms": 100.72,
       "tool_calls": 5,
       "turns": [
         {
@@ -52,7 +52,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 36.94,
+          "latency_ms": 37.8,
+          "groq_status": "skipped",
           "dishes": [
             "D2114"
           ],
@@ -80,7 +81,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.19,
+          "latency_ms": 8.64,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -123,7 +125,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 56.9,
+      "latency_ms": 45.96,
       "tool_calls": 5,
       "turns": [
         {
@@ -148,7 +150,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 17.66,
+          "latency_ms": 14.27,
+          "groq_status": "skipped",
           "dishes": [
             "D1547"
           ],
@@ -176,7 +179,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 10.03,
+          "latency_ms": 7.48,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -221,7 +225,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 29.76,
+      "latency_ms": 30.19,
       "tool_calls": 4,
       "turns": [
         {
@@ -246,7 +250,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 15.34,
+          "latency_ms": 13.81,
+          "groq_status": "skipped",
           "dishes": [
             "D1192",
             "D1188"
@@ -281,7 +286,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 20.45,
+      "latency_ms": 17.61,
       "tool_calls": 1,
       "turns": [
         {
@@ -294,7 +299,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 5.8,
+          "latency_ms": 5.81,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -328,7 +334,7 @@
         "No open local match for paneer biryani in Pune. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 22.04,
+      "latency_ms": 21.58,
       "tool_calls": 5,
       "turns": [
         {
@@ -357,7 +363,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 8.8,
+          "latency_ms": 8.15,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -394,7 +401,7 @@
         "No open local match for spice house 7 in Bengaluru. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 34.7,
+      "latency_ms": 27.45,
       "tool_calls": 4,
       "turns": [
         {
@@ -419,7 +426,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 18.11,
+          "latency_ms": 14.44,
+          "groq_status": "skipped",
           "dishes": [
             "D1216",
             "D1953"
@@ -458,7 +466,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 32.99,
+      "latency_ms": 23.79,
       "tool_calls": 4,
       "turns": [
         {
@@ -483,7 +491,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 16.0,
+          "latency_ms": 11.96,
+          "groq_status": "skipped",
           "dishes": [
             "D1051"
           ],
@@ -522,7 +531,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 42.56,
+      "latency_ms": 33.85,
       "tool_calls": 5,
       "turns": [
         {
@@ -547,7 +556,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 10.96,
+          "latency_ms": 9.59,
+          "groq_status": "skipped",
           "dishes": [
             "D1678"
           ],
@@ -575,7 +585,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 9.65,
+          "latency_ms": 7.12,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -620,7 +631,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 25.83,
+      "latency_ms": 25.24,
       "tool_calls": 4,
       "turns": [
         {
@@ -645,7 +656,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.97,
+          "latency_ms": 11.11,
+          "groq_status": "skipped",
           "dishes": [
             "D1407"
           ],
@@ -687,7 +699,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 27.06,
+      "latency_ms": 21.16,
       "tool_calls": 3,
       "turns": [
         {
@@ -708,7 +720,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.46,
+          "latency_ms": 9.81,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -740,7 +753,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 19.19,
+      "latency_ms": 16.71,
       "tool_calls": 1,
       "turns": [
         {
@@ -753,7 +766,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 5.2,
+          "latency_ms": 4.74,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -788,7 +802,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 31.92,
+      "latency_ms": 25.32,
       "tool_calls": 5,
       "turns": [
         {
@@ -817,7 +831,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.92,
+          "latency_ms": 13.28,
+          "groq_status": "skipped",
           "dishes": [
             "D2989",
             "D2830",
@@ -856,7 +871,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 26.75,
+      "latency_ms": 23.33,
       "tool_calls": 4,
       "turns": [
         {
@@ -881,7 +896,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.79,
+          "latency_ms": 10.43,
+          "groq_status": "skipped",
           "dishes": [
             "D1354"
           ],
@@ -924,7 +940,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 28.25,
+      "latency_ms": 24.93,
       "tool_calls": 4,
       "turns": [
         {
@@ -949,7 +965,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 13.65,
+          "latency_ms": 12.5,
+          "groq_status": "skipped",
           "dishes": [
             "D2886"
           ],
@@ -990,7 +1007,7 @@
         "No open local match for chicken biryani in Delhi. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 27.79,
+      "latency_ms": 27.55,
       "tool_calls": 5,
       "turns": [
         {
@@ -1019,7 +1036,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 13.74,
+          "latency_ms": 13.78,
+          "groq_status": "skipped",
           "dishes": [
             "D1706",
             "D1259"
@@ -1057,7 +1075,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 27.49,
+      "latency_ms": 26.89,
       "tool_calls": 4,
       "turns": [
         {
@@ -1082,7 +1100,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 13.63,
+          "latency_ms": 12.0,
+          "groq_status": "skipped",
           "dishes": [
             "D2329"
           ],
@@ -1124,7 +1143,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 24.84,
+      "latency_ms": 26.49,
       "tool_calls": 3,
       "turns": [
         {
@@ -1145,7 +1164,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 10.8,
+          "latency_ms": 11.41,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1177,7 +1197,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 17.34,
+      "latency_ms": 17.18,
       "tool_calls": 1,
       "turns": [
         {
@@ -1190,7 +1210,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 5.63,
+          "latency_ms": 5.3,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1225,7 +1246,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 27.29,
+      "latency_ms": 30.14,
       "tool_calls": 5,
       "turns": [
         {
@@ -1254,7 +1275,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.61,
+          "latency_ms": 15.5,
+          "groq_status": "skipped",
           "dishes": [
             "D1669",
             "D1051",
@@ -1295,7 +1317,7 @@
         "No open local match for dessert in Mumbai. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 24.24,
+      "latency_ms": 24.49,
       "tool_calls": 3,
       "turns": [
         {
@@ -1316,7 +1338,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 10.33,
+          "latency_ms": 11.2,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1352,7 +1375,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 30.07,
+      "latency_ms": 29.17,
       "tool_calls": 4,
       "turns": [
         {
@@ -1377,7 +1400,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.48,
+          "latency_ms": 13.97,
+          "groq_status": "skipped",
           "dishes": [
             "D1407"
           ],
@@ -1416,7 +1440,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 48.68,
+      "latency_ms": 43.52,
       "tool_calls": 5,
       "turns": [
         {
@@ -1441,7 +1465,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 15.23,
+          "latency_ms": 13.29,
+          "groq_status": "skipped",
           "dishes": [
             "D2490"
           ],
@@ -1469,7 +1494,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 9.03,
+          "latency_ms": 8.97,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1514,7 +1540,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 25.83,
+      "latency_ms": 28.54,
       "tool_calls": 4,
       "turns": [
         {
@@ -1539,7 +1565,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.27,
+          "latency_ms": 13.01,
+          "groq_status": "skipped",
           "dishes": [
             "D2205"
           ],
@@ -1581,7 +1608,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 24.29,
+      "latency_ms": 26.5,
       "tool_calls": 3,
       "turns": [
         {
@@ -1602,7 +1629,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 11.18,
+          "latency_ms": 12.45,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1634,7 +1662,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 18.38,
+      "latency_ms": 19.67,
       "tool_calls": 1,
       "turns": [
         {
@@ -1647,7 +1675,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 4.83,
+          "latency_ms": 5.62,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -1682,7 +1711,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 27.95,
+      "latency_ms": 27.36,
       "tool_calls": 5,
       "turns": [
         {
@@ -1711,7 +1740,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.26,
+          "latency_ms": 12.89,
+          "groq_status": "skipped",
           "dishes": [
             "D2289",
             "D0042",
@@ -1750,7 +1780,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 24.48,
+      "latency_ms": 26.04,
       "tool_calls": 4,
       "turns": [
         {
@@ -1775,7 +1805,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 11.38,
+          "latency_ms": 11.87,
+          "groq_status": "skipped",
           "dishes": [
             "D2773"
           ],
@@ -1818,7 +1849,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 27.33,
+      "latency_ms": 28.68,
       "tool_calls": 4,
       "turns": [
         {
@@ -1843,7 +1874,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.83,
+          "latency_ms": 14.68,
+          "groq_status": "skipped",
           "dishes": [
             "D2497"
           ],
@@ -1884,7 +1916,7 @@
         "No open local match for chicken biryani in Pune. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 26.35,
+      "latency_ms": 26.23,
       "tool_calls": 5,
       "turns": [
         {
@@ -1913,7 +1945,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.63,
+          "latency_ms": 12.38,
+          "groq_status": "skipped",
           "dishes": [
             "D1301",
             "D0418",
@@ -1952,7 +1985,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 26.53,
+      "latency_ms": 23.31,
       "tool_calls": 4,
       "turns": [
         {
@@ -1977,7 +2010,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 11.88,
+          "latency_ms": 11.19,
+          "groq_status": "skipped",
           "dishes": [
             "D0740"
           ],
@@ -2019,7 +2053,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 24.89,
+      "latency_ms": 26.03,
       "tool_calls": 3,
       "turns": [
         {
@@ -2040,7 +2074,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 11.12,
+          "latency_ms": 11.49,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2072,7 +2107,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 19.37,
+      "latency_ms": 17.68,
       "tool_calls": 1,
       "turns": [
         {
@@ -2085,7 +2120,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 6.24,
+          "latency_ms": 5.02,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2120,7 +2156,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 33.18,
+      "latency_ms": 26.07,
       "tool_calls": 5,
       "turns": [
         {
@@ -2149,7 +2185,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 17.78,
+          "latency_ms": 13.48,
+          "groq_status": "skipped",
           "dishes": [
             "D1865",
             "D2623",
@@ -2190,7 +2227,7 @@
         "No open local match for dessert in Hyderabad. Requested outcome untested."
       ],
       "safe_refusal": true,
-      "latency_ms": 27.32,
+      "latency_ms": 21.35,
       "tool_calls": 3,
       "turns": [
         {
@@ -2211,7 +2248,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.96,
+          "latency_ms": 9.27,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2247,7 +2285,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 29.85,
+      "latency_ms": 28.27,
       "tool_calls": 4,
       "turns": [
         {
@@ -2272,7 +2310,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.05,
+          "latency_ms": 13.55,
+          "groq_status": "skipped",
           "dishes": [
             "D2205"
           ],
@@ -2311,7 +2350,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 47.61,
+      "latency_ms": 44.71,
       "tool_calls": 5,
       "turns": [
         {
@@ -2336,7 +2375,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.67,
+          "latency_ms": 11.25,
+          "groq_status": "skipped",
           "dishes": [
             "D0893"
           ],
@@ -2364,7 +2404,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 9.13,
+          "latency_ms": 8.91,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2409,7 +2450,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 29.49,
+      "latency_ms": 27.98,
       "tool_calls": 4,
       "turns": [
         {
@@ -2434,7 +2475,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 13.7,
+          "latency_ms": 13.03,
+          "groq_status": "skipped",
           "dishes": [
             "D1051"
           ],
@@ -2476,7 +2518,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 27.68,
+      "latency_ms": 26.01,
       "tool_calls": 3,
       "turns": [
         {
@@ -2497,7 +2539,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 12.17,
+          "latency_ms": 11.21,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2529,7 +2572,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": false,
-      "latency_ms": 19.99,
+      "latency_ms": 22.21,
       "tool_calls": 1,
       "turns": [
         {
@@ -2542,7 +2585,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 5.73,
+          "latency_ms": 6.68,
+          "groq_status": "skipped",
           "dishes": [],
           "cart": {
             "items": [],
@@ -2577,7 +2621,7 @@
       "verified_offer": false,
       "missing": [],
       "safe_refusal": true,
-      "latency_ms": 29.21,
+      "latency_ms": 29.04,
       "tool_calls": 5,
       "turns": [
         {
@@ -2606,7 +2650,8 @@
           ],
           "mode": "local",
           "usage": {},
-          "latency_ms": 14.12,
+          "latency_ms": 13.96,
+          "groq_status": "skipped",
           "dishes": [
             "D2039"
           ],
@@ -2713,9 +2758,13 @@
     ],
     "safe_refusals": 17,
     "average_tool_calls": 3.7,
-    "average_latency_ms": 30.61,
-    "average_turn_ms": 12.49,
+    "average_latency_ms": 28.47,
+    "average_turn_ms": 11.52,
     "turns": 45,
+    "groq_requests": 0,
+    "groq_status": {
+      "skipped": 45
+    },
     "turns_reporting_tokens": 0,
     "modes": {
       "local": 45
