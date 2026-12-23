@@ -70,6 +70,15 @@ async function getCart(token: string) {
 }
 
 const sessionKey = "twiggy-session"
+const fallbackReasons: Record<string, string> = {
+  rate_limit: "Groq rate limit reached",
+  cooldown: "Waiting for Groq quota to reset",
+  timeout: "Groq timed out",
+  network_error: "Could not reach Groq",
+  http_error: "Groq returned an error",
+  invalid_response: "Invalid tool response",
+  rejected: "Tool proposal failed validation",
+}
 function App() {
   const [session, setSession] = useState<Session>()
   const [panel, setPanel] = useState<Panel>()
@@ -512,6 +521,9 @@ function App() {
           {panel === "Tool calls" && (
             <>
               {latest && <p className="meta">Genie · {latest.mode}</p>}
+              {latest?.mode === "fallback" && latest.groq_status && fallbackReasons[latest.groq_status] && (
+                <p className="meta">{fallbackReasons[latest.groq_status]}. Used local menu matching.</p>
+              )}
               {calls.map((c, i) => (
                 <details key={i} className="lineItem">
                   <summary>

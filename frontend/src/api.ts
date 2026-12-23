@@ -56,6 +56,7 @@ export type Reply = {
   actions: { label: string; message: string }[]
   order: Order | null
   mode: string
+  groq_status?: string
 }
 type Event = ToolRecord | Reply | { type: "delta"; text: string } | { type: "error"; message: string }
 

@@ -30,6 +30,8 @@ RESTAURANTS = catalogue("restaurants.json")
 TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "view_cart",
          "preview_order", "place_order", "track_order", "cancel_order"}
 USAGE = ("prompt_tokens", "completion_tokens", "total_tokens")
+GROQ_CALLS = {"used", "unused", "rejected", "invalid_response", "timeout",
+              "network_error", "http_error", "rate_limit"}
 
 REFUSAL = re.compile(
     r"can['’]t|cannot|won['’]t|avoid|unsafe|couldn['’]t|no (safe|eligible|match)|unavailable|not available"
@@ -166,6 +168,8 @@ def chat(client, headers, message, turns):
     mode = done["mode"]
     if mode in {"local", "cloudflare", "fallback", "groq"}:
         turn["mode"] = mode
+    status = done.get("groq_status")
+    turn["groq_status"] = status if status in GROQ_CALLS | {"cooldown", "skipped"} else "unknown"
     turn["usage"] = {k: int(v) for k, v in done["usage"].items() if k in USAGE}
     turn["dishes"] = [d["id"] if d["id"] in DISHES else "unknown" for d in done["dishes"]]
     return "".join(chunks).lower(), tools, done
@@ -321,6 +325,7 @@ def summarize(rows):
         groups[row["prompt"]].append(row["success"])
     turns = [t for r in rows for t in r["turns"]]
     modes = Counter(t["mode"] for t in turns)
+    routing = Counter(t.get("groq_status", "unknown") for t in turns)
     successes = sum(r["success"] for r in rows)
     return {
         "cases": len(rows), "successes": successes, "success_rate": successes / len(rows),
@@ -339,10 +344,13 @@ def summarize(rows):
         "average_latency_ms": round(mean(r["latency_ms"] for r in rows), 2),
         "average_turn_ms": round(mean(t["latency_ms"] for t in turns), 2) if turns else None,
         "turns": len(turns),
+        "groq_requests": None if routing["unknown"] else sum(routing[k] for k in GROQ_CALLS),
+        "groq_status": routing,
         "turns_reporting_tokens": sum(bool(t["usage"]) for t in turns),
         "modes": modes, "usage": {k: sum(t["usage"].get(k, 0) for t in turns)
                                   for k in USAGE if any(k in t["usage"] for t in turns)},
-        "cost_inr": 0 if set(modes) == {"local"} and not any(t["usage"] for t in turns) else None,
+        "cost_inr": 0 if (set(modes) == {"local"} and not any(t["usage"] for t in turns)
+                          and not any(routing[k] for k in GROQ_CALLS)) else None,
     }
 
 

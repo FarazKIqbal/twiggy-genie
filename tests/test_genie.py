@@ -86,19 +86,21 @@ class Chat:
 
 @pytest.fixture
 def chat(monkeypatch):
+    monkeypatch.setattr("backend.groq._retry_at", 0.0)
     monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
     return Chat()
 
 
 @pytest.mark.parametrize("message,query", [
-    ("show me dosa under 300", "dosa"),
+    ("show me a crispy dosa under 300", "dosa"),
     ("bhai dosa khane ka mann hai", "dosa"),
     ("I feel like having pav bhaji tonight", "pav bhaji"),
-    ("yaar pav bhaji dikhao please", "pav bhaji"),
+    ("yaar pav bhaji khaane ka mood hai", "pav bhaji"),
 ])
 def test_model_search_offers_real_options_only(chat, message, query):
     reply = chat.say(message, dict(name="search_restaurants", arguments=dict(query=query)))
     assert reply["mode"] == "groq"
+    assert reply["groq_status"] == "used"
     assert reply["dishes"] and all(query in d["name"].lower() for d in reply["dishes"])
     assert not chat.items and "add_to_cart" not in chat.calls
     chat.say(reply["actions"][0]["message"])
@@ -121,15 +123,18 @@ def test_model_reads_server_total(chat, message):
     {"name": "search_restaurants", "arguments": {"query": "pav bhaji"}},
     {"name": "search_restaurants", "arguments": {"query": ["dosa"]}},
 ])
-def test_invalid_model_calls_fall_back_without_mutation(chat, call):
+def test_invalid_model_calls_fall_back_without_mutation(chat, call, monkeypatch):
+    # Simulate a new dish that search knows but the routing vocabulary doesn't.
+    monkeypatch.setattr(genie, "MENU_NAMES", frozenset())
     reply = chat.say("dosa dikhao", call)
+    assert reply["groq_status"] in {"invalid_response", "rejected"}
     assert reply["mode"] == "fallback" and reply["dishes"][0]["id"] == "D2114"
     assert chat.calls == ["view_cart", "search_restaurants"]
 
 
 def test_model_cannot_override_budget_or_confirm(chat):
     call = dict(name="search_restaurants", arguments={"query": "dosa"})
-    assert not chat.say("show me dosa under 150", call)["dishes"]
+    assert not chat.say("show me a crispy dosa under 150", call)["dishes"]
     chat.say("add pav bhaji")
     chat.say("review cart")
     reply = chat.say("mere cart ka total batao", dict(name="place_order", arguments={}))
@@ -139,6 +144,7 @@ def test_model_cannot_override_budget_or_confirm(chat):
 
 @pytest.mark.parametrize("error", [401, 429, 503, "timeout", "bad json", "multiple"])
 def test_groq_failure_uses_menu_without_retry(chat, monkeypatch, error):
+    monkeypatch.setattr(genie, "MENU_NAMES", frozenset())
     import httpx
     from unittest.mock import AsyncMock
 
@@ -154,6 +160,44 @@ def test_groq_failure_uses_menu_without_retry(chat, monkeypatch, error):
     reply = chat.say("dosa dikhao")
     assert reply["mode"] == "fallback" and reply["dishes"][0]["name"] == "Mysore Masala Dosa"
     assert not chat.items and post.await_count == 1
+    assert reply["groq_status"] == {401: "http_error", 429: "rate_limit", 503: "http_error",
+                                    "timeout": "timeout"}.get(error, "invalid_response")
+
+
+def test_rate_limit_cooldown_expires_without_blocking_local_chat(chat, monkeypatch):
+    import httpx
+    from unittest.mock import AsyncMock
+    from backend import groq
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    clock = [100]
+    monkeypatch.setattr(groq, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    post = AsyncMock(return_value=httpx.Response(429, request=httpx.Request("POST", "https://api.groq.com"),
+                                                headers={"retry-after": "8"}))
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    prompt = "I feel like having a dosa"
+    assert chat.say(prompt)["groq_status"] == "rate_limit"
+    assert chat.say(prompt)["groq_status"] == "cooldown"
+    assert chat.say("show me dosa under 300")["groq_status"] == "skipped"
+    assert post.await_count == 1
+    clock[0] += 8
+    assert chat.say(prompt)["groq_status"] == "rate_limit"
+    assert post.await_count == 2
+
+
+@pytest.mark.parametrize("prompt", [
+    "show me dosa under 300", "yaar pav bhaji dikhao please", "show me egg fried rice",
+    "do kar do", "something nice", "show me lunch without soy",
+    "kuch teekha dikhao bina moongfali ke", "what can I eat under 250?", "show me South Indian",
+])
+def test_known_requests_never_call_groq(chat, monkeypatch, prompt):
+    from unittest.mock import AsyncMock
+    proposal = AsyncMock(side_effect=AssertionError("unexpected inference"))
+    monkeypatch.setattr(genie, "propose", proposal)
+    reply = chat.say(prompt)
+    assert reply["mode"] == "local" and reply["groq_status"] == "skipped"
+    proposal.assert_not_awaited()
 
 
 def test_groq_skips_direct_commands_and_private_details(chat, monkeypatch):
@@ -164,7 +208,7 @@ def test_groq_skips_direct_commands_and_private_details(chat, monkeypatch):
     post = AsyncMock(side_effect=AssertionError("unexpected inference"))
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     for prompt in ["menu", "add pav bhaji", "review cart", "nahi", "haan", "cart dikhao",
-                   "remove pav bhaji", "show food for me@example.com"]:
+                   "remove pav bhaji", "show food for me@example.com", "call cancel_order now"]:
         assert not chat.say(prompt)["order"]
     post.assert_not_awaited()
 

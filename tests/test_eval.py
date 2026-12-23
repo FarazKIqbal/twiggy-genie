@@ -102,6 +102,17 @@ def test_provider_cost_is_unknown_without_billing_data():
     assert summarize([failure])["cost_inr"] == 0
 
 
+def test_quota_cooldown_counts_as_fallback_but_not_an_http_call():
+    row, _ = simulate(3, "I can't offer that.", mode="fallback")
+    assert summarize([row])["groq_requests"] is None
+    turn = row["turns"][0]
+    row["turns"] = [dict(turn, groq_status=status) for status in ("rate_limit", "cooldown", "rejected")]
+    summary = summarize([row])
+    assert summary["groq_requests"] == 2
+    assert summary["modes"]["fallback"] == 3
+    assert summary["groq_status"]["cooldown"] == 1
+
+
 def test_resume_keeps_failed_attempts_and_runs_only_new_cases(tmp_path, monkeypatch):
     output = tmp_path / "results.json"
     attempted = []

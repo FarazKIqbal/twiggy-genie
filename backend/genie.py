@@ -2,6 +2,7 @@
 import re
 
 from backend.alternatives import related
+from backend.catalog import dishes as catalogue, restaurants
 from backend.groq import propose
 from backend.genie_intent import MILDER, browsing_request, normalize_request, parse, suggest_query
 
@@ -21,6 +22,21 @@ NO = {"no", "no thanks", "no thank you", "cancel", "stop", "never mind", "don't"
 
 def summary(cart):
     return ", ".join(f"{i['quantity']} × {i['name']}" for i in cart["items"])
+
+
+# A vocabulary check only. Availability, prices and permissions always come
+# from authenticated tools, including when the dish is missing in this city.
+MENU_NAMES = frozenset(d["name"].lower().split(" (")[0] for d in catalogue.values()) | {
+    r["cuisine"].lower() for r in restaurants.values()
+}
+
+
+def needs_model(text, request, city):
+    # Parse into scratch memory so routing cannot alter saved restrictions.
+    query, _, _, restaurant = parse(text if request is None else request, {}, city)
+    if not query or restaurant or MILDER.search(text):
+        return False
+    return not any(query in name for name in MENU_NAMES)
 
 
 def matches(result, query, restaurant):
@@ -54,6 +70,7 @@ class Turn:
         self.profile = profile
         self.tool = tool
         self.mode = "local"
+        self.groq_status = "skipped"
         self.usage = {}
         self.filters = {k: memory[k] for k in ("diet", "exclude_allergens") if k in memory}
         self.limit = memory.get("limit")
@@ -61,7 +78,10 @@ class Turn:
     def reply(self, text, dishes=None, actions=None, order=None):
         if self.mode == "fallback":
             text += " I used local menu matching for this request."
-        return dict(text=text, dishes=dishes or [], actions=actions or [], order=order,
+        status = self.groq_status
+        if status == "proposed":
+            status = {"groq": "used", "fallback": "rejected"}.get(self.mode, "unused")
+        return dict(text=text, dishes=dishes or [], actions=actions or [], order=order, groq_status=status,
                     usage=self.usage, mode=self.mode)
 
     async def run(self, message):
@@ -174,7 +194,9 @@ class Turn:
         # Model output is untrusted. Never turn a proposed action into a
         # command, or pass arbitrary tool names or filters through to MCP.
         hint = None
-        tool_call, self.usage = await propose(text)
+        tool_call = None
+        if needs_model(text, request, self.profile["city"]):
+            tool_call, self.usage, self.groq_status = await propose(text)
         if tool_call is not None:
             self.mode = "fallback"
             if isinstance(tool_call, dict) and tool_call.keys() == {"name", "arguments"}:
