@@ -4,7 +4,7 @@ The 43 WebP files here and the two demo images in `frontend/public/` cover all 3
 
 Use one lowercase, hyphenated filename per base dish. The [photo lookup](../../photos.ts) strips Combo, Large, Regular and Special suffixes. Use a centred subject, up to 800 pixels wide, and aim for under 150 KB per file. Rebuild after adding or replacing images.
 
-Keep [photo credits](../../../public/photo-credits.html) in sync with replacements. The page records licenses where known and flags unresolved sources and permissions.
+Keep [photo credits](../../../public/photo-credits.html) in sync with replacements. Each of the 45 photos links to its Wikimedia Commons source and license or public domain dedication. Include the creator and describe any edits when adding a photo.
 
 ## WebP files by menu coverage
 
