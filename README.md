@@ -1,16 +1,20 @@
 # Twiggy Genie
 
-[Try the live demo](https://twiggy-genie-beta.vercel.app) · [MCP endpoint](https://twiggy-genie-beta.vercel.app/mcp) · [Architecture](ARCHITECTURE.md)
+Order food in English or Hinglish from a simulated catalogue of 3,000 dishes across 120 restaurants in six Indian cities. Use the chat interface or connect an MCP client to the same eight ordering tools.
 
-Choose **Try demo**, then **Make it two** and **Swap for ₹228**. Check the updated total before confirming. Orders are simulated. Use fictional addresses only.
+[Try the live demo](https://twiggy-genie-beta.vercel.app) · [Connect an MCP client](#connect-an-mcp-client) · [Architecture](ARCHITECTURE.md) · [Hosted evaluation](evaluations/results/hosted-results.json)
 
-Genie uses Groq GPT-OSS 20B for read-only tool suggestions and local rules for cart changes and checkout. A model outage leaves local ordering available. The server validates diet, allergens, spending limits and confirmation IDs for both chat and external MCP clients.
+## Try a budget-aware order
 
-**Try a fresh conversation.** Ask “yaar paneer khane ka mann hai”, then “pehla wala”. Check the tool history and cart. Say “nahi” to decline checkout. For a filtered search, try “show vegetarian meals under ₹250 without peanuts or dairy”.
+1. Choose **Try demo**. A Mysore Masala Dosa costs ₹272 against a ₹300 budget.
+2. Choose **Make it two**. The total would reach ₹544, so Genie keeps the original cart and suggests two Pav Bhajis for ₹228.
+3. Choose **Swap for ₹228**. Review the new total and confirm separately to place the simulated order. Use fictional addresses only.
 
-Find food across six Indian cities in English or Hinglish, with 120 restaurants and 3,000 dishes from the supplied catalogue.<br>
-Edit a cart in chat or through any Streamable HTTP MCP client, with the same diet, allergen and budget checks.<br>
-Review the exact total before placing a simulated order, then track it or cancel before preparation starts.
+For a fresh conversation, try “yaar paneer khane ka mann hai”, then “pehla wala”. Check the tool history and cart. Say “nahi” to decline checkout.
+
+Groq GPT-OSS 20B can suggest read-only tools. FastAPI enforces diet, allergen, budget and confirmation checks for both interfaces. Local rules keep ordering available during a model outage.
+
+The hosted run passed **34 of 40 supplied cases** with zero detected constraint violations. All 45 turns ran locally on the server. A [separate bilingual run](evaluations/results/hosted-groq-chat.json) exercised Groq.
 
 ## Repository layout
 
@@ -25,7 +29,7 @@ Review the exact total before placing a simulated order, then track it or cancel
 | `scripts/` | Live MCP client check |
 | `docs/` | Implementation notes |
 
-Run commands from the repository root. Python commands use the backend, scripts and evaluations packages directly. Vite writes the production UI to `frontend/dist/`. See the [project plan](docs/PLAN.md) for the release checklist.
+Run commands from the repository root. Python commands use the backend, scripts and evaluations packages directly. Vite writes the production UI to `frontend/dist/`. The [original plan](docs/PLAN.md) records earlier design choices.
 
 ## Run locally
 

@@ -1,5 +1,7 @@
 # Twiggy Genie hackathon plan
 
+> Historical planning notes. See the [README](../README.md) and [architecture](../ARCHITECTURE.md) for the final implementation and verified results.
+
 Build a food ordering assistant that people can use confidently in Genie or another MCP client. The submission should help a hiring team assess the builder’s engineering judgment through a working product, reproducible tests and a clear walkthrough.
 
 ## In scope
@@ -12,7 +14,7 @@ Build a food ordering assistant that people can use confidently in Genie or anot
 
 ## Core checklist
 
-The [live app](https://twiggy-genie-beta.vercel.app) uses Vercel Hobby and Neon Free. All eight tools passed an official SDK client check. The [hosted report](../evaluations/results/hosted-results.json) records 34 passes across 40 requests with zero detected constraint violations. Search uses local language rules. Cloudflare model access remains unverified.
+The [live app](https://twiggy-genie-beta.vercel.app) uses Vercel Hobby and Neon Free. All eight tools passed an official SDK client check. The [hosted report](../evaluations/results/hosted-results.json) records 34 passes across 40 requests with zero detected constraint violations. Search combines local language rules with optional read-only tool suggestions from Groq.
 
 **Resume here.** No daily work is required. If you have five minutes, try the demo and explain why the ₹228 swap needs separate confirmation. With another ten minutes, inspect a failing case in the report and run the MCP check. Before the deadline, rehearse the walkthrough and submit the links and three-line description. Voice is still optional.
 
@@ -47,7 +49,7 @@ The judges run 15 hidden ordering tasks directly against MCP. Test server rules 
 
 ## Submission and walkthrough
 
-Work solo in a fresh repository created after the brief unlocked. Submit the repository, live link and a three-line description by **26 December 2026 at 11:59 PM IST**. Keep the link live through 31 January 2027. [Official competition rules](https://acciojob.com/aiopen/rules)
+Work solo in a fresh repository created after the brief unlocked. Submit the repository, live link and a three-line description by **27 December 2026 at 11:59 PM IST** per the organizer’s updated email. Keep the link live through 31 January 2027. [Official competition rules](https://acciojob.com/aiopen/rules)
 
 The 15–20 minute walkthrough allows one attempt. Be ready to explain the code, where AI helped and how you checked its work. The challenge also asks about order confirmation, when to ask a question, and one evaluation failure you fixed.
 

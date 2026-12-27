@@ -19,3 +19,4 @@ __pycache__
 .pytest_cache
 eval-results.json
 *.csv
+.codex-attachments

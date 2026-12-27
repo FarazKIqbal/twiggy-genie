@@ -21,3 +21,4 @@ backend/data/
 dataset/archive/
 .ruff_cache/
 [Ww][Aa][Ll][Kk][Tt][Hh][Rr][Oo][Uu][Gg][Hh].[Mm][Dd]
+.codex-attachments/
