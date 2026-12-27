@@ -186,6 +186,6 @@ Try “I feel like having pav bhaji tonight” or “mere cart ka total batao”
 
 Run `python -m pytest -q` for offline tests. For live integration checks, start FastAPI with a disposable local database on port 8047, then run `python -m evaluations.groq_chat`. This uses Groq quota and creates demo diners.
 
-See the [photo checklist](frontend/src/assets/dishes/README.md) for missing images and filenames.
+See [dish photos](frontend/src/assets/dishes/README.md) for filename conventions and [photo credits](https://twiggy-genie-beta.vercel.app/photo-credits.html) for sources and licensing gaps.
 
 See [Architecture](ARCHITECTURE.md) for the checkout guarantees, concurrency model and simulation limits.

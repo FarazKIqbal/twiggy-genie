@@ -176,33 +176,11 @@ export function Credits() {
         information is unavailable.
       </p>
       <p>
-        <a
-          href="https://commons.wikimedia.org/wiki/File:Masala_Dosa_in_Banana_Leaf_with_Chutney.jpg"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Masala Dosa in Banana Leaf with Chutney
-        </a>{" "}
-        by ideowl ·{" "}
-        <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">
-          CC BY 2.0
-        </a>
-      </p>
-      <p>
-        <a
-          href="https://commons.wikimedia.org/wiki/File:Famous_Mumbai_Pav_Bhaji.jpg"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Famous Mumbai Pav Bhaji
-        </a>{" "}
-        by Jayesh2196 ·{" "}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
-          CC BY-SA 4.0
+        <a href="/photo-credits.html" target="_blank" rel="noreferrer">
+          Dish photos, sources and licenses
         </a>
       </p>
       <p className="meta">
-        Photos cropped to fit.{" "}
         <a href="/geist-OFL.txt" target="_blank" rel="noreferrer">
           Geist font license
         </a>
