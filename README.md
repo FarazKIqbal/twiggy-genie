@@ -16,6 +16,28 @@ Groq GPT-OSS 20B can suggest read-only tools. FastAPI enforces diet, allergen, b
 
 The hosted run passed **34 of 40 supplied cases** with zero detected constraint violations. All 45 turns ran locally on the server. A [separate bilingual run](evaluations/results/hosted-groq-chat.json) exercised Groq.
 
+## Test access and feature status
+
+Choose **Try demo** without a password. The demo starts in Bengaluru with a vegetarian profile, a peanut allergy and a ₹300 budget. To test a separate account, choose **Create account** and use fictional details. For an independent test token, follow [Connect an MCP client](#connect-an-mcp-client).
+
+Streaming chat, the tool trace, cart edits, previews, confirmation, tracking and cancellation are implemented. Orders and delivery progress are simulated. The [evaluation results](evaluations/results/hosted-results.json) cover the supplied cases. See [English and Hinglish](#english-and-hinglish) for language limitations.
+
+## AI usage log
+
+I used an AI coding assistant (OpenAI Codex) throughout development. You can run Twiggy Genie locally for free without an AI subscription or API key.
+
+| Area | How I used Codex | My decisions and review |
+| --- | --- | --- |
+| Architecture | Compared stack and hosting options. | I chose React, TypeScript, FastAPI and PostgreSQL to fit my experience and free-tier budget. |
+| Ordering flow | Generated code for the chat interface, backend ordering rules and shared MCP tools. | I defined when Genie should warn about overspending and required approval before swapping dishes. |
+| Model integration | Integrated Groq and kept the local fallback. | I switched to Groq’s free tier because the browser model required a large download and responded slowly. |
+| Testing | Ran evaluations, investigated failures and checked that checkout rejects reused confirmations. | I kept the ordering safeguards and chose to report the six unsuccessful cases without hardcoding answers. |
+| UI and release | Prepared design options, sourced and optimized photos, updated documentation, deployed the app and tested the live tools. | I chose a chat-first layout with food photography and reviewed the replacement images before deployment. |
+
+The [hosted results](evaluations/results/hosted-results.json) show 34 of 40 cases passed with zero detected constraint violations.
+
+At runtime, Groq can suggest a search or cart lookup. The backend checks those suggestions and controls cart changes and checkout. All 45 turns in the supplied evaluation used local rules. A [separate bilingual run](evaluations/results/hosted-groq-chat.json) tested Groq.
+
 ## Repository layout
 
 | Directory | Purpose |
@@ -34,6 +56,8 @@ Run commands from the repository root. Python commands use the backend, scripts 
 ## Run locally
 
 Use Python 3.11 and Node.js 22.12+ from the repository root. These commands use PowerShell.
+
+The default setup needs no environment file. For optional settings, copy [.env.example](.env.example) to `.env` in the repository root. If you already use `.env.local` for Groq, remove the blank `GROQ_API_KEY` entry from `.env` so it does not override your key.
 
 ```powershell
 py -3.11 -m venv .venv
